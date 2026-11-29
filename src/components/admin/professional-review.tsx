@@ -2,11 +2,13 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
-import { decideProfessionalApplication, reviewProfessionalDocument, versionProfessionalRequirement } from "@/app/admin/postulaciones/actions";
+import { decideProfessionalApplication, reviewProfessionalDocument } from "@/app/admin/postulaciones/actions";
+import { applyRequirements } from "@/app/admin/requisitos/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox, CheckboxRow, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { brand } from "@/design-system/brand";
+import type { Category } from "@/domain/technicians/requirement-import";
 
 export function ProfessionalDecisionForm({ target, revision, documentId, state }: { target?: string; revision?: number; documentId?: string; state?: string }) {
   const id = useId();
@@ -39,22 +41,39 @@ export function ProfessionalDecisionForm({ target, revision, documentId, state }
   );
 }
 
-export function RequirementVersionForm({ category }: { category: string }) {
+export function RequirementVersionForm({ category, categories = [] }: { category: string; categories?: readonly Category[] }) {
   const id = useId();
   const [saving, setPending] = useState(false), [message, setMessage] = useState("");
   const [refreshing, startTransition] = useTransition();
   const pending = saving || refreshing;
   const router = useRouter();
+  const [targets, setTargets] = useState<readonly string[]>([category]);
+  const all = categories.length > 0 && targets.length === categories.length;
   return (
     <form className="space-y-4 rounded-lg border border-border bg-card p-5" onSubmit={async (e) => {
-      e.preventDefault(); const data = new FormData(e.currentTarget); setPending(true);
+      e.preventDefault(); const data = new FormData(e.currentTarget);
+      if (!targets.length) { setMessage("Selecciona al menos un rubro."); return; }
+      if (targets.length > 1 && !window.confirm(`Se guardará este requisito en ${targets.length} rubros. Los perfiles aprobados de esos rubros dejan de publicarse hasta una nueva revisión. ¿Continuar?`)) return;
+      setPending(true);
       try {
-        const result = await versionProfessionalRequirement({ category, key: data.get("key"), requirement_kind: data.get("kind"), is_required: data.get("required") === "on", document_kind: data.get("documentType"), description: data.get("description"), source_url: data.get("source") || null, reason: data.get("reason") });
+        const requirement = { key: data.get("key"), requirement_kind: data.get("kind"), is_required: data.get("required") === "on", document_kind: data.get("documentType"), description: data.get("description"), source_url: data.get("source") || null };
+        const result = await applyRequirements({ reason: data.get("reason"), requirements: targets.map((target) => ({ category: target, ...requirement })) });
         setMessage(result.message); if (result.ok) startTransition(() => router.refresh());
       } catch { setMessage("No pudimos guardar el requisito."); } finally { setPending(false); }
     }}>
       <h2 className="text-2xl">Crear requisito o nueva versión</h2>
       <p className="text-sm leading-6 text-muted-foreground">La misma clave crea la siguiente versión. Una fuente enlazada debe ser revisada por {brand.name} antes de declarar un requisito legal confirmado.</p>
+      {categories.length ? (
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-semibold">Aplicar a los rubros</legend>
+          <CheckboxRow><Checkbox checked={all} onChange={(e) => setTargets(e.target.checked ? categories.map((item) => item.id) : [category])} />Todos los rubros</CheckboxRow>
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            {categories.map((item) => (
+              <CheckboxRow key={item.id}><Checkbox checked={targets.includes(item.id)} onChange={(e) => setTargets((previous) => e.target.checked ? [...previous, item.id] : previous.filter((value) => value !== item.id))} />{item.name}</CheckboxRow>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <Field htmlFor={`${id}-key`} label="Clave del requisito"><Input id={`${id}-key`} maxLength={60} name="key" pattern="(?:[a-z0-9]|-){2,60}" placeholder="antecedente-identidad" required /></Field>
       <Field htmlFor={`${id}-kind`} label="Clasificación">
         <Select id={`${id}-kind`} name="kind"><option value="internal">Criterio interno {brand.name}</option><option value="optional">Información opcional</option><option value="legal">Requisito legal confirmado</option></Select>

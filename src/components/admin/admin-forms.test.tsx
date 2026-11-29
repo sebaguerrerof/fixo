@@ -4,19 +4,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { byText, check, deferred, field, flush, mount, setValue, submit } from "@/test/form-helpers";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-const review = vi.hoisted(() => ({ decideProfessionalApplication: vi.fn(), reviewProfessionalDocument: vi.fn(), versionProfessionalRequirement: vi.fn() }));
+const review = vi.hoisted(() => ({ decideProfessionalApplication: vi.fn(), reviewProfessionalDocument: vi.fn() }));
+const requirements = vi.hoisted(() => ({ applyRequirements: vi.fn(), previewRequirementFile: vi.fn() }));
 const users = vi.hoisted(() => ({ changeAccountAction: vi.fn(), observeUserAction: vi.fn(), invitationAction: vi.fn(), revokeInvitationAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/app/admin/postulaciones/actions", () => review);
 vi.mock("@/app/admin/usuarios/actions", () => users);
+vi.mock("@/app/admin/requisitos/actions", () => requirements);
 
 import { AccountControls } from "@/components/admin/account-controls";
 import { InvitationsPanel } from "@/components/admin/invitations-panel";
 import { ProfessionalDecisionForm, RequirementVersionForm } from "@/components/admin/professional-review";
+import { RequirementImportPanel } from "@/components/admin/requirement-import-panel";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 let view: ReturnType<typeof mount> | null = null;
-beforeEach(() => { [...Object.values(review), ...Object.values(users), router.refresh].forEach((mock) => mock.mockReset()); });
+beforeEach(() => { [...Object.values(review), ...Object.values(users), ...Object.values(requirements), router.refresh].forEach((mock) => mock.mockReset()); });
 afterEach(() => { view?.unmount(); view = null; vi.unstubAllGlobals(); });
 const form = (index = 0) => view!.container.querySelectorAll("form")[index] as HTMLFormElement;
 const alertText = () => view!.container.querySelector("div[aria-live=polite]")!.textContent ?? "";
@@ -66,14 +69,14 @@ describe("ProfessionalDecisionForm (admin decides on an application or a documen
 
 describe("RequirementVersionForm (superadmin versions a requirement)", () => {
   it("maps every field to the action input, with the legal source nullable and the required flag as a boolean", async () => {
-    review.versionProfessionalRequirement.mockResolvedValue({ ok: false, message: "Fuente obligatoria" });
+    requirements.applyRequirements.mockResolvedValue({ ok: false, message: "Fuente obligatoria" });
     view = mount(<RequirementVersionForm category="electricidad" />);
     setValue(field(view.container, "Clave del requisito") as HTMLInputElement, "antecedente-identidad");
     setValue(field(view.container, "Descripción del criterio") as HTMLTextAreaElement, "Documento vigente");
     setValue(field(view.container, "Motivo de la versión") as HTMLTextAreaElement, "Primera versión");
     check(field(view.container, /Obligatorio para publicar/) as HTMLInputElement);
     submit(form()); await flush();
-    expect(review.versionProfessionalRequirement).toHaveBeenCalledWith({ category: "electricidad", key: "antecedente-identidad", requirement_kind: "internal", is_required: true, document_kind: "identity", description: "Documento vigente", source_url: null, reason: "Primera versión" });
+    expect(requirements.applyRequirements).toHaveBeenCalledWith({ reason: "Primera versión", requirements: [{ category: "electricidad", key: "antecedente-identidad", requirement_kind: "internal", is_required: true, document_kind: "identity", description: "Documento vigente", source_url: null }] });
   });
 
   it("the key only accepts lowercase letters, digits and dashes (pattern), so an invalid key is not sent", async () => {
@@ -87,7 +90,65 @@ describe("RequirementVersionForm (superadmin versions a requirement)", () => {
     setValue(field(view.container, "Descripción del criterio") as HTMLTextAreaElement, "x y z");
     setValue(field(view.container, "Motivo de la versión") as HTMLTextAreaElement, "x y z");
     submit(form()); await flush();
-    expect(review.versionProfessionalRequirement).not.toHaveBeenCalled();
+    expect(requirements.applyRequirements).not.toHaveBeenCalled();
+  });
+
+  const categories = [{ id: "electricidad", name: "Electricidad" }, { id: "pintura", name: "Pintura" }];
+  const fillRequirement = () => {
+    setValue(field(view!.container, "Clave del requisito") as HTMLInputElement, "identidad");
+    setValue(field(view!.container, "Descripción del criterio") as HTMLTextAreaElement, "Cédula vigente");
+    setValue(field(view!.container, "Motivo de la versión") as HTMLTextAreaElement, "Configuración inicial");
+  };
+
+  it("'Todos los rubros' sends one requirement per category, only after confirming", async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    requirements.applyRequirements.mockResolvedValue({ ok: true, message: "Requisitos guardados: 2." });
+    view = mount(<RequirementVersionForm categories={categories} category="electricidad" />);
+    fillRequirement();
+    check(field(view.container, "Todos los rubros") as HTMLInputElement);
+    submit(form()); await flush();
+    expect(requirements.applyRequirements).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    submit(form()); await flush();
+    expect(requirements.applyRequirements.mock.calls[0][0].requirements.map((r: { category: string }) => r.category)).toEqual(["electricidad", "pintura"]);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("without any category selected it says so and sends nothing", async () => {
+    view = mount(<RequirementVersionForm categories={categories} category="electricidad" />);
+    fillRequirement();
+    check(field(view.container, "Electricidad") as HTMLInputElement, false);
+    submit(form()); await flush();
+    expect(alertText()).toContain("Selecciona al menos un rubro");
+    expect(requirements.applyRequirements).not.toHaveBeenCalled();
+  });
+});
+
+describe("RequirementImportPanel (load requirements from a spreadsheet)", () => {
+  const item = { category: "pintura", key: "identidad", requirement_kind: "internal", is_required: true, document_kind: "identity", description: "Cédula vigente", source_url: null };
+  const reviewFile = async (result: unknown) => {
+    requirements.previewRequirementFile.mockResolvedValue(result);
+    view = mount(<RequirementImportPanel categories={[{ id: "pintura", name: "Pintura" }]} />);
+    (view.container.querySelector("input[type=file]") as HTMLInputElement).required = false;
+    submit(form()); await flush();
+  };
+
+  it("shows the errors and offers nothing to save", async () => {
+    await reviewFile({ ok: false, errors: ["Fila 3: el Rubro no existe."], items: [] });
+    expect(view!.container.textContent).toContain("Fila 3");
+    expect(view!.container.querySelectorAll("form")).toHaveLength(1);
+  });
+
+  it("previews, then saves only what changes, after confirming", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => true));
+    requirements.applyRequirements.mockResolvedValue({ ok: true, message: "Nueva versión guardada." });
+    await reviewFile({ ok: true, errors: [], items: [{ ...item, action: "create" }, { ...item, key: "respaldo", action: "unchanged" }] });
+    expect(view!.container.textContent).toContain("1 nuevos, 0 con cambios, 1 sin cambios");
+    expect(requirements.applyRequirements).not.toHaveBeenCalled();
+    setValue(field(view!.container, "Motivo de la carga") as HTMLTextAreaElement, "Carga inicial");
+    submit(form(1)); await flush();
+    expect(requirements.applyRequirements).toHaveBeenCalledWith({ reason: "Carga inicial", requirements: [item] });
   });
 });
 
