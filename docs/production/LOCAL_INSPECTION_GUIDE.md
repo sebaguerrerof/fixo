@@ -33,5 +33,18 @@ Cada documento procesado imprime una línea `inspection_finished` con `clean`, `
 - `error`: se reintenta en una ejecución posterior (máximo 5 intentos por documento).
 - No marques un documento como limpio por SQL.
 
+## Automático (Programador de tareas de Windows)
+Para no ejecutarlo a mano, una tarea inspecciona la cola cada 10 minutos (desde la carpeta del repositorio):
+```
+powershell -ExecutionPolicy Bypass -File scripts\ops\programar-inspeccion.ps1            (programar)
+powershell -ExecutionPolicy Bypass -File scripts\ops\programar-inspeccion.ps1 -Estado    (ver el estado y el final del registro)
+powershell -ExecutionPolicy Bypass -File scripts\ops\programar-inspeccion.ps1 -Quitar    (quitar la tarea)
+```
+- Corre con tu usuario, **solo con la sesión de Windows abierta y el equipo encendido**; no guarda contraseñas ni pide administrador. Sin eso, los documentos esperan en cuarentena.
+- Las firmas se consultan como máximo cada 6 horas (ClamAV bloquea consultas demasiado frecuentes). Si las firmas superan las 47 horas, no se inspecciona nada.
+- Registro: `%USERPROFILE%\.soyfixo\inspeccion.log` (se rota a 1 MB). Una ejecución no empieza si la anterior sigue en curso.
+- La tarea usa el repositorio donde está el script: no lo muevas ni cambies de rama durante una ejecución.
+- No avisa si falla. Mira `-Estado` de vez en cuando; un resultado distinto de 0 o un registro sin movimiento indica un problema.
+
 ## Límites
 Depende de que tu equipo esté encendido y de que lo ejecutes: no hay alertas. Sirve para la primera tanda de técnicos; para operar de forma continua hace falta el servidor del runbook.

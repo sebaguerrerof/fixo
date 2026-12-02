@@ -11,7 +11,7 @@ export const professionalDraftSchema = z.object({
 export type ProfessionalDraft = z.infer<typeof professionalDraftSchema>;
 export const requirementSchema = z.object({id:z.uuid(),category_id:z.string(),requirement_key:z.string(),version:z.number(),kind:z.enum(["legal","internal","optional"]),required:z.boolean(),document_type:z.string(),description:z.string(),source_url:z.string().nullable()});
 export type ProfessionalRequirement = z.infer<typeof requirementSchema>;
-export const professionalDocumentSchema=z.object({id:z.uuid(),requirement_id:z.uuid().nullable(),document_type:z.string(),status:z.string(),inspection_status:z.string(),inspection_engine:z.string().nullable(),current_document:z.boolean(),review_reason:z.string().nullable(),created_at:z.string()});
+export const professionalDocumentSchema=z.object({id:z.uuid(),requirement_id:z.uuid().nullable(),document_type:z.string(),status:z.string(),inspection_status:z.string(),inspection_engine:z.string().nullable(),detected_mime:z.string().nullable().optional(),current_document:z.boolean(),review_reason:z.string().nullable(),created_at:z.string()});
 export const professionalApplicationSchema=z.object({
  technician_id:z.uuid(),revision:z.number().int(),state:z.string(),primary_category:z.string().nullable(),availability:z.string(),portfolio:z.array(z.string()),review_reason:z.string().nullable(),published:z.boolean(),name:z.string(),
  profile:z.object({city:z.string(),headline:z.string(),bio:z.string(),coverage_areas:z.array(z.string()),years_of_experience:z.number(),starting_price_clp:z.number(),status:z.string()}),
