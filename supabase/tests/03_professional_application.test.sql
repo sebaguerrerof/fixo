@@ -2,7 +2,7 @@
 begin;
 set local search_path=public,extensions;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private' and c.relname in('category_requirements','technician_applications','professional_events') and c.relrowsecurity),3::bigint,'all professional private tables have RLS');
 select ok(not has_table_privilege('authenticated','private.technician_applications','SELECT'),'applications have no direct authenticated grant');
 select ok(not has_function_privilege('authenticated','public.record_professional_inspection(uuid,text,text,integer,text,text)','EXECUTE'),'ordinary JWT cannot forge scan results');
@@ -51,5 +51,18 @@ set local role authenticated;
 select throws_ok($$select public.save_professional_application('{}',1,'53000000-0000-4000-8000-000000000002')$$,'PT409',null,'missing application fails without retryable SQLSTATE or side effects');
 reset role;
 select is((select count(*) from private.professional_events where technician_id='43000000-0000-4000-8000-000000000002' and action='draft_saved'),0::bigint,'missing application creates no misleading draft audit record');
+-- Submission requires the mandatory documents. Privileged fixtures replace the upload; they do not claim to scan files.
+insert into private.technician_applications(technician_id,primary_category,availability) values('43000000-0000-4000-8000-000000000002','electricidad','Synthetic availability');
+update public.technician_profiles set headline='Synthetic headline',bio='Synthetic biography long enough to submit',coverage_areas=array['Ñuñoa'] where user_id='43000000-0000-4000-8000-000000000002';
+delete from public.technician_documents where technician_id='43000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select throws_ok($$select public.submit_professional_application((public.professional_application()->>'revision')::integer,true,'53000000-0000-4000-8000-000000000003')$$,'22023','Faltan documentos obligatorios','submission without mandatory documents is refused');
+reset role;
+insert into public.technician_documents(technician_id,document_type,storage_path,requirement_id,status,inspection_status)
+select '43000000-0000-4000-8000-000000000002',document_type,'43000000-0000-4000-8000-000000000002/pending-'||id||'.pdf',id,'pending','quarantined'
+from private.category_requirements where category_id='electricidad' and active and required;
+set local role authenticated;
+select lives_ok($$select public.submit_professional_application((public.professional_application()->>'revision')::integer,true,'53000000-0000-4000-8000-000000000004')$$,'documents still under inspection allow submission');
+reset role;
 select * from finish();
 rollback;

@@ -22,6 +22,8 @@ const application = (overrides: Partial<ProfessionalApplication> = {}, status = 
 });
 const requirements: ProfessionalRequirement[] = [{ id: ID(3), category_id: "electricidad", requirement_key: "antecedente-identidad", version: 1, kind: "internal", required: true, document_type: "identity", description: "Documento de identidad vigente", source_url: null }];
 
+const uploaded: ProfessionalApplication["documents"][number] = { id: ID(4), requirement_id: ID(3), document_type: "identity", status: "pending", inspection_status: "quarantined", inspection_engine: null, current_document: true, review_reason: null, created_at: "2026-12-03T12:00:00Z" };
+
 let view: ReturnType<typeof mount> | null = null;
 beforeEach(() => { Object.values(actions).forEach((mock) => mock.mockReset()); router.refresh.mockReset(); });
 afterEach(() => { view?.unmount(); view = null; });
@@ -90,10 +92,21 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
 
   it("with the declaration it sends the revision, consent true and an operation id", async () => {
     actions.submitProfessionalApplication.mockResolvedValue({ ok: false, message: "Aún falta un documento" });
-    view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
+    view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded] })} categories={categories} requirements={requirements} />);
     check(reviewForm().querySelector<HTMLInputElement>("input[name=consent]")!); submit(reviewForm()); await flush();
     expect(actions.submitProfessionalApplication).toHaveBeenCalledWith(3, true, expect.stringMatching(UUID));
     expect(view.container.querySelector("div[aria-live=polite][role=status]")!.textContent).toContain("Aún falta un documento");
+  });
+
+  it("lists the missing mandatory document and keeps sending disabled until it is uploaded", () => {
+    const button = () => byText<HTMLButtonElement>(reviewForm(), "button[type=submit]", /Enviar postulación/);
+    view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
+    expect(reviewForm().textContent).toContain("Falta cargar: Documento de identidad vigente");
+    expect(button().disabled).toBe(true);
+    view.unmount();
+    view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded] })} categories={categories} requirements={requirements} />);
+    expect(reviewForm().textContent).not.toContain("Antes de enviar");
+    expect(button().disabled).toBe(false);
   });
 
   it("an application that is already approved or under review cannot be sent again", () => {

@@ -11,6 +11,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { brand } from "@/design-system/brand";
 import type { ProfessionalApplication, ProfessionalRequirement } from "@/domain/technicians/application";
 import { professionalDraftSchema } from "@/domain/technicians/application";
+import { submissionBlockers } from "@/domain/technicians/review-blockers";
 import { applicationStateLabel, documentReviewLabel, documentTypeLabel, inspectionStateLabel, professionalEventLabel } from "@/domain/technicians/application-labels";
 
 const csv = (value: FormDataEntryValue | null) => String(value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
@@ -26,6 +27,8 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
   const pending = saving || refreshing;
   const router = useRouter();
   const locked = ["suspended", "temporarily_suspended", "banned"].includes(a.profile.status);
+  const canSend = ["draft", "needs_information", "rejected"].includes(a.state);
+  const missing = canSend ? submissionBlockers(a, requirements) : [];
   async function execute(run: () => Promise<{ ok: boolean; message: string }>) {
     setPending(true);
     try { const result = await run(); setMessage(result.message); if (result.ok) startTransition(() => router.refresh()); }
@@ -119,8 +122,13 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
 
       <form className="space-y-4 rounded-lg border border-border bg-card p-5" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void execute(() => submitProfessionalApplication(a.revision, data.get("consent") === "on", crypto.randomUUID())); }}>
         <h2 className="text-2xl">Enviar a revisión</h2>
+        {missing.length ? (
+          <Alert title="Antes de enviar" tone="warning">
+            <ul className="list-disc space-y-1 pl-4">{missing.map((item) => <li key={item}>{item}</li>)}</ul>
+          </Alert>
+        ) : null}
         <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
-        <Button disabled={pending || locked || !["draft", "needs_information", "rejected"].includes(a.state)} loading={pending} type="submit">Enviar postulación</Button>
+        <Button disabled={pending || locked || !canSend || missing.length > 0} loading={pending} type="submit">Enviar postulación</Button>
       </form>
 
       {message ? <div aria-live="polite" role="status"><Alert tone="info">{message}</Alert></div> : null}
