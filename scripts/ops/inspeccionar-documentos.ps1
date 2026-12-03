@@ -1,14 +1,27 @@
-# Inspeccion manual de documentos de tecnicos, para correr desde el equipo del propietario (una vez al dia).
+# Inspeccion de documentos de tecnicos, para correr desde el equipo del propietario (a mano o programada).
 # Actualiza las firmas de ClamAV, comprueba que todo este listo y procesa la cola hasta vaciarla.
 # Los secretos viven FUERA del repositorio, en $env:USERPROFILE\.soyfixo\inspeccion.env (ver docs/production/LOCAL_INSPECTION_GUIDE.md).
+# -Programado: modo para el Programador de tareas (ver scripts/ops/programar-inspeccion.ps1). Escribe un registro en
+#   $env:USERPROFILE\.soyfixo\inspeccion.log, no se ejecuta dos veces a la vez y consulta las firmas como maximo cada 6 horas.
 # Este archivo se mantiene en ASCII para que Windows PowerShell 5.1 lo lea bien.
 param(
   [string]$EnvFile = (Join-Path $env:USERPROFILE ".soyfixo\inspeccion.env"),
-  [switch]$SoloComprobar
+  [switch]$SoloComprobar,
+  [switch]$Programado
 )
 $ErrorActionPreference = "Stop"
 
 function Stop-Run([string]$Message) { Write-Host "NO SE EJECUTO: $Message" -ForegroundColor Red; exit 1 }
+
+if ($Programado) {
+  # Una sola ejecucion a la vez: si la anterior sigue, esta termina sin hacer nada.
+  $script:lock = New-Object System.Threading.Mutex($false, "Local\SoyFixoInspeccionDocumentos")
+  if (-not $script:lock.WaitOne(0)) { exit 0 }
+  $log = Join-Path (Split-Path $EnvFile) "inspeccion.log"
+  if ((Test-Path $log) -and ((Get-Item $log).Length -gt 1MB)) { Move-Item -Path $log -Destination "$log.old" -Force }
+  try { Start-Transcript -Path $log -Append | Out-Null } catch { }
+  Write-Host ("--- {0} (programado)" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"))
+}
 
 if (-not (Test-Path $EnvFile)) { Stop-Run "falta el archivo de configuracion $EnvFile" }
 $allowed = "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "FIXO_INSPECTION_PROJECT", "FIXO_CLAMSCAN_PATH", "FIXO_CLAMAV_DATABASE_DIR"
@@ -23,12 +36,17 @@ $database = $values["FIXO_CLAMAV_DATABASE_DIR"]
 if (-not (Test-Path $clamscan)) { Stop-Run "no existe clamscan en $clamscan" }
 if (-not (Test-Path $database)) { Stop-Run "no existe la carpeta de firmas $database" }
 
-# 1. Firmas al dia
+# 1. Firmas al dia. A mano siempre se consultan; programado, como maximo cada 6 horas (ClamAV bloquea las consultas demasiado frecuentes).
 $freshclam = Join-Path (Split-Path $clamscan) "freshclam.exe"
 if (-not (Test-Path $freshclam)) { Stop-Run "no existe freshclam.exe junto a clamscan" }
-Write-Host "Actualizando firmas de antivirus..."
-& $freshclam "--datadir=$database"
-if ($LASTEXITCODE -ne 0) { Write-Host "freshclam termino con codigo $LASTEXITCODE; se revisa la fecha de las firmas." -ForegroundColor Yellow }
+$marker = Join-Path $database ".ultima-consulta"
+$recent = $Programado -and (Test-Path $marker) -and (((Get-Date) - (Get-Item $marker).LastWriteTime).TotalHours -lt 6)
+if (-not $recent) {
+  Write-Host "Actualizando firmas de antivirus..."
+  & $freshclam "--datadir=$database"
+  if ($LASTEXITCODE -ne 0) { Write-Host "freshclam termino con codigo $LASTEXITCODE; se revisa la fecha de las firmas." -ForegroundColor Yellow }
+  Set-Content -Path $marker -Value (Get-Date -Format "o") -Encoding ASCII
+}
 
 # 2. Antes de tomar documentos de la cola: con firmas vencidas cada intento fallaria y gastaria reintentos (maximo 5).
 $daily = Get-ChildItem -Path $database -File | Where-Object { $_.Name -match '^daily\.(cvd|cld)$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
