@@ -32,7 +32,7 @@ describe("commune schemas", () => {
 });
 
 describe("the three places that take a technician's location use the official list", () => {
-  const registration = { firstName: "Ana", lastName: "Pérez", email: "ana@ejemplo.cl", phone: "+56 9 1111 2222", password: "ClaveSegura123", confirmPassword: "ClaveSegura123", acceptTerms: true, categoryIds: ["electricidad"] };
+  const registration = { firstName: "Ana", lastName: "Pérez", email: "ana@ejemplo.cl", phone: "+56 9 1111 2222", password: "ClaveSegura123", confirmPassword: "ClaveSegura123", acceptTerms: true,acceptPrivacy: true, categoryIds: ["electricidad"] };
 
   it("registration", () => {
     expect(technicianRegistrationInputSchema.parse({ ...registration, city: "providencia", coverageAreas: "providencia, nunoa" })).toMatchObject({ city: "Providencia", coverageAreas: "Providencia, Ñuñoa" });

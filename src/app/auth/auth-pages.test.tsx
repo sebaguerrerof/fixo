@@ -77,7 +77,7 @@ describe("/auth/update-password with a valid RECOVERY link", () => {
 describe("/auth/update-password with a valid INVITATION link", () => {
   it("also collects name, phone and the acceptance of terms, all required, plus the password", async () => {
     await passwordPage("invite");
-    expect([...form().querySelectorAll("input")].map((input) => input.name)).toEqual(["firstName", "lastName", "phone", "acceptTerms", "password", "confirmPassword"]);
+    expect([...form().querySelectorAll("input")].map((input) => input.name)).toEqual(["firstName", "lastName", "phone", "acceptTerms", "acceptPrivacy", "password", "confirmPassword"]);
     expect(form().querySelector<HTMLInputElement>("input[name=acceptTerms]")!.required).toBe(true);
     expect(field(view!.container, "Teléfono").getAttribute("autocomplete")).toBe("tel");
     expect(view!.container.querySelector("h1")!.textContent).toBe("Completa tu cuenta");
@@ -92,9 +92,9 @@ describe("/auth/update-password with a valid INVITATION link", () => {
     setValue(field(view!.container, "Repite la contraseña") as HTMLInputElement, STRONG);
     submit(form()); await flush();
     expect(passwordAction.updatePassword).not.toHaveBeenCalled();
-    check(form().querySelector<HTMLInputElement>("input[name=acceptTerms]")!); submit(form()); await flush();
+    check(form().querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(form().querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
     const data = passwordAction.updatePassword.mock.calls[0][0] as FormData;
-    expect(Object.fromEntries([...data.entries()].filter(([key]) => key !== "acceptTerms"))).toEqual({ firstName: "Ana", lastName: "Pérez", phone: "+56911112222", password: STRONG, confirmPassword: STRONG });
+    expect(Object.fromEntries([...data.entries()].filter(([key]) => !["acceptTerms", "acceptPrivacy"].includes(key)))).toEqual({ firstName: "Ana", lastName: "Pérez", phone: "+56911112222", password: STRONG, confirmPassword: STRONG });
     expect(data.get("acceptTerms")).toBe("on");
   });
 });

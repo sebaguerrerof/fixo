@@ -5,6 +5,7 @@ import { getSupabaseServerClient } from "@/integrations/supabase/server-client";
 import { allowAuthAttempt } from "@/services/auth/auth-flow-service";
 import { getAuthOrigin } from "@/config/auth-origin";
 import { accountAccessSchema } from "@/domain/auth/account";
+import { signUpDocuments } from "@/domain/legal/acceptance";
 
 export const runtime = "nodejs";
 const neutral = "Si el correo corresponde a una cuenta habilitada, recibirás instrucciones para continuar.";
@@ -47,7 +48,9 @@ export async function POST(request: NextRequest) {
       const technician = body.action === "register-technician";
       const input = technician ? technicianRegistrationInputSchema.parse(body.input) : customerRegistrationInputSchema.parse(body.input);
       if (!await allowAuthAttempt("signup", input.email, 3)) return json({ message: neutral });
-      const metadata: Record<string, unknown> = { full_name: input.firstName+" "+input.lastName, first_name: input.firstName, last_name: input.lastName, phone: input.phone, terms_accepted: true, account_type: technician ? "technician" : "customer" };
+      const metadata: Record<string, unknown> = { full_name: input.firstName+" "+input.lastName, first_name: input.firstName, last_name: input.lastName, phone: input.phone, terms_accepted: true, account_type: technician ? "technician" : "customer",
+        // La versión la fija el servidor: la base solo guarda evidencia si coincide con la vigente.
+        legal_documents: signUpDocuments(technician) };
       if (technician) {
         const professional = technicianRegistrationInputSchema.parse(body.input);
         Object.assign(metadata, { city: professional.city, coverage_areas: professional.coverageAreas.split(",").map(v => v.trim()).filter(Boolean), category_ids: professional.categoryIds, headline: professional.headline, bio: professional.bio, specialties: professional.specialties.split(",").map(v => v.trim()).filter(Boolean), years_of_experience: professional.yearsOfExperience, starting_price_clp: professional.startingPriceClp });

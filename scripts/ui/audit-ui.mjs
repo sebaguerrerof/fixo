@@ -20,8 +20,11 @@ const all = process.argv.includes("--all");
 const routes = [
   { path: "/", migrated: true, identify: { selector: "h1", text: "arreglo del hogar" } },
   { path: "/como-funciona", migrated: true, identify: { selector: "h1", text: "Cómo funciona SoyFixo" } },
-  { path: "/terminos", migrated: true, identify: { selector: "h1", text: "Términos de uso" } },
-  { path: "/privacidad", migrated: true, identify: { selector: "h1", text: "Privacidad" } },
+  { path: "/terminos-y-condiciones", migrated: true, identify: { selector: "h1", text: "Términos y condiciones de SoyFixo" } },
+  { path: "/condiciones-tecnicos", migrated: true, identify: { selector: "h1", text: "Condiciones para técnicos" } },
+  { path: "/cookies", migrated: true, identify: { selector: "h1", text: "Política de cookies" } },
+  { path: "/aviso-legal", migrated: true, identify: { selector: "h1", text: "Aviso legal" } },
+  { path: "/privacidad", migrated: true, identify: { selector: "h1", text: "Política de privacidad de SoyFixo" } },
   { path: "/tecnicos", migrated: true, identify: { selector: "h1", text: "Encuentra al técnico indicado" } },
   { path: "/servicios", migrated: true, identify: { selector: "h1", text: "Servicios a domicilio" } },
   { path: "/servicios/electricidad", migrated: true, identify: { selector: "h1", text: "Electricidad a domicilio" } },

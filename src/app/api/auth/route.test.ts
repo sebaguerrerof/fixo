@@ -4,7 +4,7 @@ import { POST } from "./route";
 const mocks=vi.hoisted(()=>({signUp:vi.fn(),signOut:vi.fn(),signIn:vi.fn(),reset:vi.fn(),rpc:vi.fn(),limit:vi.fn()}));
 vi.mock("@/services/auth/auth-flow-service",()=>({allowAuthAttempt:mocks.limit}));
 vi.mock("@/integrations/supabase/server-client",()=>({getSupabaseServerClient:async()=>({auth:{signUp:mocks.signUp,signOut:mocks.signOut,signInWithPassword:mocks.signIn,resetPasswordForEmail:mocks.reset},rpc:mocks.rpc})}));
-const registration={firstName:"Local",lastName:"Account",phone:"+56912345678",email:"local@example.invalid",password:"Local-password-123",confirmPassword:"Local-password-123",acceptTerms:true};
+const registration={firstName:"Local",lastName:"Account",phone:"+56912345678",email:"local@example.invalid",password:"Local-password-123",confirmPassword:"Local-password-123",acceptTerms:true,acceptPrivacy:true};
 function request(action:string,input:unknown,origin="https://app.example.invalid"){return new NextRequest("https://app.example.invalid/api/auth",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify({action,input})});}
 beforeEach(()=>{vi.stubEnv("FIXO_APP_URL","https://app.example.invalid");mocks.limit.mockResolvedValue(true);mocks.signOut.mockResolvedValue({error:null});mocks.signUp.mockResolvedValue({data:{user:{}},error:null});});
 afterEach(()=>{vi.resetAllMocks();vi.unstubAllEnvs();});

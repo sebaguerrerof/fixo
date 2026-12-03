@@ -1,7 +1,7 @@
 import { describe,expect,it } from "vitest";
 import { customerRegistrationInputSchema,technicianRegistrationInputSchema } from "@/integrations/auth/auth-provider";
 import { accountChangeSchema,profileUpdateSchema,safeContinuation } from "./account";
-const customer={firstName:"Prueba",lastName:"Local",email:"test@example.invalid",phone:"+56912345678",password:"Local-password-123",confirmPassword:"Local-password-123",acceptTerms:true};
+const customer={firstName:"Prueba",lastName:"Local",email:"test@example.invalid",phone:"+56912345678",password:"Local-password-123",confirmPassword:"Local-password-123",acceptTerms:true,acceptPrivacy:true};
 describe("account boundaries",()=>{
   it("validates customer registration and strips privilege overposting",()=>{
     const data=customerRegistrationInputSchema.parse({...customer,role:"superadmin",account_status:"active",account_type:"superadmin"});

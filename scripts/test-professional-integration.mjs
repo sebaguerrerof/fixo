@@ -25,7 +25,7 @@ async function actor(label,type="customer"){
 const app=async a=>{const r=await a.api.rpc("professional_application");assert.equal(r.error,null);return r.data;};
 const payload={city:"Ñuñoa",headline:"Servicios sintéticos de integración",bio:"Descripción sintética para verificar persistencia real y revisión profesional.",coverage:["Ñuñoa","Providencia"],categories:["electricidad"],primaryCategory:"electricidad",specialties:["Prueba sintética"],years:5,price:25000,availability:"Lunes a viernes de 9 a 18 horas",portfolio:["https://example.invalid/synthetic"]};
 const save=async a=>a.api.rpc("save_professional_application",{payload,expected_revision:(await app(a)).revision,operation_id:randomUUID()});
-const submit=async a=>a.api.rpc("submit_professional_application",{expected_revision:(await app(a)).revision,consent:true,operation_id:randomUUID()});
+const submit=async a=>{await a.api.rpc("record_legal_acceptance",{documents:{publicacion:"2026-12-03"},source:"application"});return a.api.rpc("submit_professional_application",{expected_revision:(await app(a)).revision,consent:true,operation_id:randomUUID()});};
 async function upload(a,requirement,bytes,replaces=null){const id=randomUUID(),path=a.id+"/"+id+".pdf";
  assert.equal((await a.api.storage.from("technician-documents").upload(path,bytes,{contentType:"application/pdf",cacheControl:"0"})).error,null);
  manifest.objects.push(path);manifest.documentIds.push(id);await persist();

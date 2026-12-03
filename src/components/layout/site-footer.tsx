@@ -6,7 +6,7 @@ import { brand } from "@/design-system/brand";
 const columns = [
   { title: "Explorar", links: [{ href: "/tecnicos", label: "Buscar técnicos" }, { href: "/como-funciona", label: "Cómo funciona" }, { href: "/solicitar", label: "Pedir un servicio" }] },
   { title: "Para técnicos", links: [{ href: "/registro/tecnico", label: "Postular como técnico" }, { href: "/login", label: "Ingresar" }] },
-  { title: "Legal", links: [{ href: "/terminos", label: "Términos de uso" }, { href: "/privacidad", label: "Privacidad" }] },
+  { title: "Legal", links: [{ href: "/terminos-y-condiciones", label: "Términos y condiciones" }, { href: "/privacidad", label: "Privacidad" }, { href: "/condiciones-tecnicos", label: "Condiciones para técnicos" }, { href: "/cookies", label: "Cookies" }, { href: "/aviso-legal", label: "Aviso legal" }] },
 ];
 
 export function SiteFooter() {

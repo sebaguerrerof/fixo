@@ -91,11 +91,11 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
     expect(actions.submitProfessionalApplication).not.toHaveBeenCalled();
   });
 
-  it("with the declaration it sends the revision, consent true and an operation id", async () => {
+  it("with both declarations it sends the revision, consent, publication authorization and an operation id", async () => {
     actions.submitProfessionalApplication.mockResolvedValue({ ok: false, message: "Aún falta un documento" });
     view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded] })} categories={categories} requirements={requirements} />);
-    check(reviewForm().querySelector<HTMLInputElement>("input[name=consent]")!); submit(reviewForm()); await flush();
-    expect(actions.submitProfessionalApplication).toHaveBeenCalledWith(expect.objectContaining({ bio: BIO, primaryCategory: "electricidad" }), 3, true, expect.stringMatching(UUID), expect.stringMatching(UUID));
+    check(reviewForm().querySelector<HTMLInputElement>("input[name=consent]")!); check(reviewForm().querySelector<HTMLInputElement>("input[name=publication]")!); submit(reviewForm()); await flush();
+    expect(actions.submitProfessionalApplication).toHaveBeenCalledWith(expect.objectContaining({ bio: BIO, primaryCategory: "electricidad" }), 3, true, true, expect.stringMatching(UUID), expect.stringMatching(UUID));
     expect(view.container.querySelector("div[aria-live=polite][role=status]")!.textContent).toContain("Aún falta un documento");
   });
 
@@ -118,7 +118,7 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
     expect(button().disabled).toBe(true);
     setValue(field(view.container, "Experiencia y servicios") as HTMLTextAreaElement, BIO);
     expect(button().disabled).toBe(false);
-    check(reviewForm().querySelector<HTMLInputElement>("input[name=consent]")!); submit(reviewForm()); await flush();
+    check(reviewForm().querySelector<HTMLInputElement>("input[name=consent]")!); check(reviewForm().querySelector<HTMLInputElement>("input[name=publication]")!); submit(reviewForm()); await flush();
     expect(actions.submitProfessionalApplication.mock.calls[0][0]).toEqual(expect.objectContaining({ bio: BIO }));
     expect(reviewForm().textContent).toContain("Guardamos tus datos");
     expect(router.refresh).toHaveBeenCalledTimes(1);

@@ -1,9 +1,9 @@
-import Link from "next/link";
+import { ConsentFields } from "@/components/legal/consent-fields";
 
 import { AuthCard } from "@/components/auth/auth-card";
 import { PendingSubmit } from "@/components/auth/pending-submit";
 import { Alert } from "@/components/ui/alert";
-import { Checkbox, CheckboxRow, Field, Input } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { TextLink } from "@/components/ui/text-link";
 import { checkPasswordFlow } from "@/services/auth/auth-flow-service";
 import { updatePassword } from "./actions";
@@ -27,7 +27,7 @@ export default async function PasswordPage({ searchParams }: { searchParams: Pro
               {identityFields.map(([name, label]) => (
                 <Field htmlFor={name} key={name} label={label}><Input autoComplete={name === "firstName" ? "given-name" : name === "lastName" ? "family-name" : "tel"} id={name} maxLength={name === "phone" ? 24 : 60} name={name} required /></Field>
               ))}
-              <CheckboxRow><Checkbox name="acceptTerms" required /><span>Acepto los <Link className="underline" href="/terminos">términos</Link> y la <Link className="underline" href="/privacidad">privacidad</Link>.</span></CheckboxRow>
+              <ConsentFields />
             </>
           ) : null}
           {passwordFields.map(([name, label]) => (

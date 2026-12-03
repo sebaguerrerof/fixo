@@ -45,7 +45,7 @@ try{
  await promisify(execFile)(process.execPath,['scripts/inspection-worker.mjs','--once'],{env:{...process.env,FIXO_INSPECTION_PROJECT:ref,FIXO_INSPECTION_LOAD_LOCAL:'true'},timeout:200000,windowsHide:true,maxBuffer:16000});
  const inspected=await api[label].from('technician_documents').select('inspection_status,inspection_engine').eq('id',id).single();assert.equal(inspected.error,null);assert.equal(inspected.data.inspection_status,'clean');assert.match(inspected.data.inspection_engine,/^ClamAV /);
  await rpc('administrator','admin_review_professional_document',{document_id:id,decision:'approved',reason:'Synthetic document reviewed'});
- application=await rpc(label,'professional_application');await rpc(label,'submit_professional_application',{expected_revision:application.revision,consent:true,operation_id:randomUUID()});
+ application=await rpc(label,'professional_application');await rpc(label,'record_legal_acceptance',{documents:{publicacion:'2026-12-03'},source:'application'});await rpc(label,'submit_professional_application',{expected_revision:application.revision,consent:true,operation_id:randomUUID()});
  application=await rpc(label,'professional_application');await rpc('administrator','admin_decide_professional_application',{target:actor.id,decision:'approved',expected_revision:application.revision,reason:'Synthetic complete review',operation_id:randomUUID()});
  assert.equal((await rpc(label,'professional_application')).published,true);
  });

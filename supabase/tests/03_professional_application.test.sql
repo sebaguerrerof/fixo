@@ -2,7 +2,7 @@
 begin;
 set local search_path=public,extensions;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private' and c.relname in('category_requirements','technician_applications','professional_events') and c.relrowsecurity),3::bigint,'all professional private tables have RLS');
 select ok(not has_table_privilege('authenticated','private.technician_applications','SELECT'),'applications have no direct authenticated grant');
 select ok(not has_function_privilege('authenticated','public.record_professional_inspection(uuid,text,text,integer,text,text)','EXECUTE'),'ordinary JWT cannot forge scan results');
@@ -62,6 +62,8 @@ insert into public.technician_documents(technician_id,document_type,storage_path
 select '43000000-0000-4000-8000-000000000002',document_type,'43000000-0000-4000-8000-000000000002/pending-'||id||'.pdf',id,'pending','quarantined'
 from private.category_requirements where category_id='electricidad' and active and required;
 set local role authenticated;
+select throws_ok($$select public.submit_professional_application((public.professional_application()->>'revision')::integer,true,'53000000-0000-4000-8000-000000000005')$$,'22023','Falta la autorización de publicación','publication authorization is required');
+select public.record_legal_acceptance('{"publicacion":"2026-12-03"}','application');
 select lives_ok($$select public.submit_professional_application((public.professional_application()->>'revision')::integer,true,'53000000-0000-4000-8000-000000000004')$$,'documents still under inspection allow submission');
 reset role;
 select * from finish();
