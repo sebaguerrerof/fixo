@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CredentialCard } from "@/components/technicians/credential-card";
 import { brand } from "@/design-system/brand";
+import { declaredTrades } from "@/domain/entities/technician";
 import { formatClp } from "@/lib/utils";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
 
@@ -33,8 +34,8 @@ export default async function TechnicianProfilePage({ params }: { readonly param
               <p className="mt-3 max-w-prose leading-7 text-muted-foreground">{technician.bio}</p>
             </section>
             <section>
-              <h2 className="text-2xl">Especialidades declaradas</h2>
-              <ul className="mt-3 flex flex-wrap gap-2">{technician.specialties.map((specialty) => <li className="rounded-sm border border-foreground/40 px-2.5 py-1 text-sm font-medium" key={specialty}>{specialty}</li>)}</ul>
+              <h2 className="text-2xl">Rubros declarados</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">{declaredTrades(technician).map((specialty) => <li className="rounded-sm border border-foreground/40 px-2.5 py-1 text-sm font-medium" key={specialty}>{specialty}</li>)}</ul>
             </section>
             <section>
               <h2 className="text-2xl">Cobertura declarada</h2>

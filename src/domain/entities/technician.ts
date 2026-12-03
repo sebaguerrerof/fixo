@@ -1,5 +1,10 @@
 import type { TechnicianStatus } from "@/domain/enums/technician-status";
 
+/** Rubros marcados más lo declarado como "Otro", sin repetir. */
+export function declaredTrades(technician: { readonly categoryNames?: readonly string[]; readonly specialties: readonly string[] }): string[] {
+  return [...new Set([...(technician.categoryNames ?? []), ...technician.specialties])];
+}
+
 export interface TechnicianMetrics {
   readonly rating: number;
   readonly reviewCount: number;
@@ -19,6 +24,9 @@ export interface Technician {
   readonly bio: string;
   readonly status: TechnicianStatus;
   readonly categoryIds: readonly string[];
+  /** Nombres de los rubros marcados; las fuentes que no los traen lo omiten. */
+  readonly categoryNames?: readonly string[];
+  /** Texto libre que el técnico declara como "Otro" trabajo; solo informativo. */
   readonly specialties: readonly string[];
   readonly yearsOfExperience: number;
   readonly emergencyEnabled: boolean;

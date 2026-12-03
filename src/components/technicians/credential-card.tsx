@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { LogoMark } from "@/components/shared/logo";
 import { brand } from "@/design-system/brand";
-import type { Technician } from "@/domain/entities/technician";
+import { declaredTrades, type Technician } from "@/domain/entities/technician";
 import { cn, formatClp } from "@/lib/utils";
 
 const APPROVED = ["active", "verified"];
@@ -63,7 +63,7 @@ export function CredentialCard({ technician, variant = "card", animateStamp = fa
           </div>
         </div>
         <dl className="mt-4">
-          <Field label="Rubro">{technician.specialties.join(", ") || "—"}</Field>
+          <Field label="Rubro">{declaredTrades(technician).join(", ") || "—"}</Field>
           <Field label="Comuna">{technician.city}</Field>
           <Field label="Experiencia">{technician.yearsOfExperience} años, declarada</Field>
           <Field label="Valor ref."><span className="tabular">{technician.startingPriceClp > 0 ? formatClp(technician.startingPriceClp) : "A convenir"}</span></Field>

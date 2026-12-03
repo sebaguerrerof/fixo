@@ -25,6 +25,7 @@ function mapTechnician(value: unknown): Technician {
   const row = asRecord(value);
   const profile = asRecord(Array.isArray(row.profiles) ? row.profiles.at(0) : row.profiles);
   const categories = asRecords(row.technician_categories).map((item) => asString(item.category_id)).filter(Boolean);
+  const categoryNames = asRecords(row.technician_categories).map((item) => asString(asRecord(Array.isArray(item.categories) ? item.categories.at(0) : item.categories).name)).filter(Boolean);
   const specialties = asRecords(row.technician_specialties).map((item) => asString(item.name)).filter(Boolean);
 
   return {
@@ -38,6 +39,7 @@ function mapTechnician(value: unknown): Technician {
     bio: asString(row.bio),
     status: asString(row.status, "draft") as TechnicianStatus,
     categoryIds: categories,
+    categoryNames,
     specialties,
     yearsOfExperience: asNumber(row.years_of_experience),
     emergencyEnabled: Boolean(row.emergency_enabled),
@@ -46,7 +48,7 @@ function mapTechnician(value: unknown): Technician {
   };
 }
 
-const technicianSelection = "user_id, slug, city, coverage_areas, headline, bio, status, years_of_experience, emergency_enabled, starting_price_clp, profiles!inner(full_name, avatar_url), technician_categories!inner(category_id), technician_specialties(name), technician_metrics(rating, review_count, completed_jobs, response_time_minutes, completion_rate)";
+const technicianSelection = "user_id, slug, city, coverage_areas, headline, bio, status, years_of_experience, emergency_enabled, starting_price_clp, profiles!inner(full_name, avatar_url), technician_categories!inner(category_id, categories(name)), technician_specialties(name), technician_metrics(rating, review_count, completed_jobs, response_time_minutes, completion_rate)";
 
 export class SupabaseTechnicianRepository implements TechnicianRepository {
   async listCategories(): Promise<readonly Category[]> {
