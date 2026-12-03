@@ -16,7 +16,7 @@ export async function saveProfessionalDraft(raw:unknown,revision:number,operatio
 export async function submitProfessionalApplication(revision:number,consent:boolean,operationId:string):Promise<ProfessionalActionResult>{
  try{await requireServerRole(["technician"]);z.number().int().positive().parse(revision);z.uuid().parse(operationId);if(consent!==true)throw new Error("Consentimiento requerido");
  const client=await getSupabaseServerClient();const result=await client.rpc("submit_professional_application",{expected_revision:revision,consent,operation_id:operationId});if(result.error)throw result.error;refresh();return{ok:true,message:"Postulación enviada a revisión. Puedes consultar aquí su estado."};}
- catch{return{ok:false,message:"No pudimos enviar. Guarda los antecedentes completos, confirma el consentimiento y revisa los requisitos del rubro."};}
+ catch{return{ok:false,message:"No pudimos enviar. Guarda los antecedentes completos, confirma el consentimiento y carga los documentos obligatorios del rubro."};}
 }
 export async function uploadProfessionalDocument(data:FormData):Promise<ProfessionalActionResult>{
  try{const actor=await requireServerRole(["technician"]);const requirement=z.uuid().parse(data.get("requirement"));const replaces=data.get("replaces")?z.uuid().parse(data.get("replaces")):null;const file=data.get("file");

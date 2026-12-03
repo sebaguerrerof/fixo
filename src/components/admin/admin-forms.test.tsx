@@ -264,3 +264,11 @@ describe("InvitationsPanel (invite users by email)", () => {
     expect(users.revokeInvitationAction).toHaveBeenCalledWith("inv-1", "Ya no aplica");
   });
 });
+
+describe("ProfessionalDecisionForm: what blocks approval", () => {
+  it("lists what is missing and disables only the approval option", () => {
+    view = mount(<ProfessionalDecisionForm blockers={["Falta el documento de: Identidad"]} revision={1} state="submitted" target="t" />);
+    expect(view.container.textContent).toContain("Falta el documento de: Identidad");
+    expect([...view.container.querySelectorAll("option")].filter((o) => o.disabled).map((o) => o.value)).toEqual(["approved"]);
+  });
+});

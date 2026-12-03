@@ -10,7 +10,7 @@ import { Checkbox, CheckboxRow, Field, Input, Select, Textarea } from "@/compone
 import { brand } from "@/design-system/brand";
 import type { Category } from "@/domain/technicians/requirement-import";
 
-export function ProfessionalDecisionForm({ target, revision, documentId, state }: { target?: string; revision?: number; documentId?: string; state?: string }) {
+export function ProfessionalDecisionForm({ target, revision, documentId, state, blockers = [] }: { target?: string; revision?: number; documentId?: string; state?: string; blockers?: readonly string[] }) {
   const id = useId();
   const [saving, setPending] = useState(false), [message, setMessage] = useState("");
   const [refreshing, startTransition] = useTransition();
@@ -26,12 +26,17 @@ export function ProfessionalDecisionForm({ target, revision, documentId, state }
         setMessage(result.message); if (result.ok) startTransition(() => router.refresh());
       } catch { setMessage("No pudimos completar la revisión."); } finally { setPending(false); }
     }}>
+      {!documentId && state !== "approved" && blockers.length ? (
+        <Alert title="Aún no se puede aprobar" tone="warning">
+          <ul className="list-disc space-y-1 pl-4">{blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul>
+        </Alert>
+      ) : null}
       <Field htmlFor={`${id}-decision`} label="Decisión">
         <Select disabled={pending} id={`${id}-decision`} name="decision" required>
           <option value="">Selecciona una decisión</option>
           {documentId ? <><option value="approved">Aprobar documento</option><option value="rejected">Rechazar documento</option></>
             : state === "approved" ? <option value="suspended">Suspender profesionalmente</option>
-            : <><option value="needs_information">Solicitar antecedentes</option><option value="approved">Aprobar y publicar</option><option value="rejected">Rechazar postulación</option></>}
+            : <><option value="needs_information">Solicitar antecedentes</option><option disabled={blockers.length > 0} value="approved">Aprobar y publicar</option><option value="rejected">Rechazar postulación</option></>}
         </Select>
       </Field>
       <Field htmlFor={`${id}-reason`} label="Motivo de la decisión"><Textarea disabled={pending} id={`${id}-reason`} maxLength={1000} minLength={3} name="reason" required /></Field>

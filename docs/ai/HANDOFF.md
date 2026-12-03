@@ -511,3 +511,19 @@ Fuera del alcance del `PLAN.md` actual (Sprint 06 documenta; no autoriza recurso
 - **Respaldo de produccion (2-12):** `pg_dump` de solo lectura con el CLI de Supabase en `%USERPROFILE%\.soyfixo\respaldos\2026-12-02_1118` (roles, esquema, datos, datos de auth, SHA256SUMS). Sin copia externa aun, restauracion NO probada; no incluye almacenamiento, configuracion del panel, secretos ni cron. Una orden `--dry-run` imprimio una contrasena temporal del rol de login del CLI; no se guardo.
 - **Correo:** Site URL de Supabase corregida por el owner (los enlaces apuntaban a localhost); el correo de confirmacion ya funciona.
 - **Pruebas:** `tsc`, `lint`, `build` y `npm test` (695 pasan, 8 omitidas). NO se probo en navegador: el equipo se quedo sin memoria durante la prueba local y se descarto. Verificado solo con pruebas de la ruta (cabeceras, tipos, 404 en cuarentena/no vigente/sin acceso) y del componente. El visor de PDF debe confirmarlo el owner en navegador con sesion.
+
+
+## Despliegue PR #28 (2026-12-03)
+
+- Merge `179319d` (autorizado por el owner). Antes del merge CI fallo por avisos nuevos en dependencias de desarrollo; con autorizacion se ejecuto `npm audit fix` (`cross-spawn` 7.1.2, `@typescript-eslint` 8.74.0) y ademas se subio el `override` de `minimatch` a 11.0.10 (fuera de `npm audit fix`; informado al owner). `npm audit`: 0.
+- Desplegado a produccion (https://www.soyfixo.cl) desde worktree limpio. Smoke sin sesion: `/`, `/tecnicos`, `/login`, `/registro` 200; documento con `?vista=1` y plantilla de requisitos 404; `/admin/postulaciones` redirige a login.
+- `main` local actualizado; tarea de inspeccion ejecutada despues: `queue_empty`.
+- Pendiente: el owner confirma con sesion la vista de imagen/PDF.
+
+
+## Documentos obligatorios antes de enviar y aprobar (2026-12-03, autorizado: "Si, haz las dos")
+
+- **Origen:** en la prueba completa una postulacion quedo enviada sin el documento obligatorio; administracion no podia aprobarla y el mensaje no decia por que. Fuera de `PLAN.md`. Rama `application/required-documents`.
+- **Interfaz:** `domain/technicians/review-blockers.ts`; la ficha admin lista lo que falta y desactiva solo "Aprobar y publicar"; la postulacion del tecnico lista los documentos faltantes y desactiva "Enviar postulacion".
+- **Base de datos:** migracion `20261203120000_require_documents_before_submission.sql` (`submit_professional_application` exige, por cada requisito obligatorio, un documento vigente no rechazado ni inseguro; admite inspeccion pendiente). Sin cambios de tablas, firmas ni permisos. **NO aplicada en produccion**: requiere autorizacion. No afecta postulaciones ya enviadas. La interfaz funciona con o sin la migracion.
+- **Verificado:** `tsc`, `lint`, `build`, `npm test`; script desechable sobre Postgres embebido con las 15 migraciones (rechaza sin documento, inseguro, rechazado y reemplazado; acepta en cuarentena; permisos intactos). Las 2 pruebas pgTAP nuevas NO se ejecutaron en local (Docker no arranco por memoria); las corre el job `database` de CI.
