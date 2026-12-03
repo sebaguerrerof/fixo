@@ -266,6 +266,11 @@ describe("InvitationsPanel (invite users by email)", () => {
 });
 
 describe("ProfessionalDecisionForm: what blocks approval", () => {
+  it("does not offer to approve a document while its inspection has not finished", () => {
+    view = mount(<ProfessionalDecisionForm documentId="d-1" inspection="quarantined" />);
+    expect(view.container.textContent).toContain("La inspección aún no termina");
+    expect([...view.container.querySelectorAll("option")].filter((o) => o.disabled).map((o) => o.value)).toEqual(["approved"]);
+  });
   it("lists what is missing and disables only the approval option", () => {
     view = mount(<ProfessionalDecisionForm blockers={["Falta el documento de: Identidad"]} revision={1} state="submitted" target="t" />);
     expect(view.container.textContent).toContain("Falta el documento de: Identidad");

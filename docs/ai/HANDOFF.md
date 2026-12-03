@@ -527,3 +527,23 @@ Fuera del alcance del `PLAN.md` actual (Sprint 06 documenta; no autoriza recurso
 - **Interfaz:** `domain/technicians/review-blockers.ts`; la ficha admin lista lo que falta y desactiva solo "Aprobar y publicar"; la postulacion del tecnico lista los documentos faltantes y desactiva "Enviar postulacion".
 - **Base de datos:** migracion `20261203120000_require_documents_before_submission.sql` (`submit_professional_application` exige, por cada requisito obligatorio, un documento vigente no rechazado ni inseguro; admite inspeccion pendiente). Sin cambios de tablas, firmas ni permisos. **NO aplicada en produccion**: requiere autorizacion. No afecta postulaciones ya enviadas. La interfaz funciona con o sin la migracion.
 - **Verificado:** `tsc`, `lint`, `build`, `npm test`; script desechable sobre Postgres embebido con las 15 migraciones (rechaza sin documento, inseguro, rechazado y reemplazado; acepta en cuarentena; permisos intactos). Las 2 pruebas pgTAP nuevas NO se ejecutaron en local (Docker no arranco por memoria); las corre el job `database` de CI.
+
+
+## PR #29 en produccion, respaldo y prueba de restauracion (2026-12-03)
+
+- Merge `06bbf8b` y despliegue a https://www.soyfixo.cl (autorizados: "Si autorizo"). Smoke: `/`, `/tecnicos`, `/login` 200; paginas privadas redirigen.
+- Respaldo previo (solo lectura): `%USERPROFILE%\.soyfixoespaldos\2026-12-03_1420`. Requiere `--remote=<ref>`.
+- **Restauracion probada** en una base temporal del Postgres local (despues eliminada): 43 tablas, 15 politicas, 130 funciones; 3261 de 3263 filas. Faltaron 2 `auth.one_time_tokens` (Auth local mas antiguo). Esperados: `pg_cron` y publicacion `supabase_realtime`. El respaldo NO incluye triggers sobre `auth.users` ni politicas de `storage.objects` (estan en las migraciones), tareas cron, archivos de Storage, configuracion ni secretos. No es una prueba de recuperacion completa en un proyecto Supabase nuevo.
+- Migracion `20261203120000` APLICADA en produccion tras dry-run con ese unico archivo.
+- Pendiente: copia cifrada fuera del equipo; Vercel sigue en Hobby (decision del owner).
+- **Decision del owner (2026-12-03):** por ahora no se contrata Vercel Pro ni se guarda copia del respaldo fuera del equipo; el respaldo queda solo en el PC. Riesgos aceptados temporalmente (condiciones de Hobby: solo uso no comercial; un solo lugar de copia). Revisar antes de invitar usuarios reales.
+
+
+## "Otro" trabajo, envio que guarda y avisos de la postulacion (2026-12-03, autorizado: "Si, hazlo asi, con \"Otro\" solo informativo")
+
+- Rama `application/other-trade-and-submit`; sin migraciones. Push, PR, merge y despliegue requieren autorizacion.
+- "Especialidades" se reemplaza por la casilla "Otro" con texto libre (se guarda en `technician_specialties`; solo informativo: no cambia requisitos ni oportunidades). Perfil publico, credencial y busqueda muestran los nombres de los rubros marcados mas "Otro" (`categoryNames`, `declaredTrades`).
+- "Enviar postulacion" guarda y despues envia; lista campos incompletos; el resultado aparece junto al boton usado.
+- Admin: "Aprobar documento" desactivado mientras la inspeccion no este limpia.
+- Verificado: `tsc`, `lint`, `build`, `npm test`; la consulta con nombres de rubros respondio 200 en Supabase local (sin filas). NO probado en navegador.
+- Prueba completa del owner: el bloqueo final era "Experiencia y servicios" sin guardar.

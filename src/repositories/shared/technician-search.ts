@@ -26,7 +26,7 @@ export function sortTechnicians(technicians: readonly Technician[], sort: Techni
 
 export function matchesClientFilters(technician: Technician, filters: TechnicianSearchFilters): boolean {
   if (filters.query) {
-    const haystack = normalise([technician.displayName, technician.headline, technician.city, ...technician.specialties].join(" "));
+    const haystack = normalise([technician.displayName, technician.headline, technician.city, ...(technician.categoryNames ?? []), ...technician.specialties].join(" "));
     if (!haystack.includes(normalise(filters.query))) return false;
   }
   if (filters.categoryId && !technician.categoryIds.includes(filters.categoryId)) return false;

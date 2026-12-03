@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
 import { saveProfessionalDraft, submitProfessionalApplication, uploadProfessionalDocument } from "@/app/tecnico/postulacion/actions";
 import { CoverageFields } from "@/components/technicians/coverage-fields";
@@ -11,7 +11,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { brand } from "@/design-system/brand";
 import type { ProfessionalApplication, ProfessionalRequirement } from "@/domain/technicians/application";
 import { professionalDraftSchema } from "@/domain/technicians/application";
-import { submissionBlockers } from "@/domain/technicians/review-blockers";
+import { draftBlockers, submissionBlockers } from "@/domain/technicians/review-blockers";
 import { applicationStateLabel, documentReviewLabel, documentTypeLabel, inspectionStateLabel, professionalEventLabel } from "@/domain/technicians/application-labels";
 
 const csv = (value: FormDataEntryValue | null) => String(value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
@@ -22,23 +22,33 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
   const uid = useId();
   const f = (name: string) => `${uid}-${name}`;
   const [saving, setPending] = useState(false);
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState<{ at: string; text: string } | null>(null);
+  const draftRef = useRef<HTMLFormElement>(null);
+  const [otherTrade, setOtherTrade] = useState(a.specialties.length > 0);
+  const [typed, setTyped] = useState({ headline: a.profile.headline, bio: a.profile.bio, availability: a.availability, primaryCategory: a.primary_category ?? a.categories[0] ?? "" });
   const [refreshing, startTransition] = useTransition();
   const pending = saving || refreshing;
   const router = useRouter();
   const locked = ["suspended", "temporarily_suspended", "banned"].includes(a.profile.status);
   const canSend = ["draft", "needs_information", "rejected"].includes(a.state);
-  const missing = canSend ? submissionBlockers(a, requirements) : [];
-  async function execute(run: () => Promise<{ ok: boolean; message: string }>) {
-    setPending(true);
-    try { const result = await run(); setMessage(result.message); if (result.ok) startTransition(() => router.refresh()); }
-    catch { setMessage("No pudimos completar la operación. Intenta nuevamente."); }
+  const missing = canSend ? [...draftBlockers(typed).map((item) => `Completa: ${item}`), ...submissionBlockers(a, requirements)] : [];
+  async function execute(at: string, run: () => Promise<{ ok: boolean; message: string; saved?: boolean }>) {
+    setPending(true); setFeedback(null);
+    try { const result = await run(); setFeedback({ at, text: result.message }); if (result.ok || result.saved) startTransition(() => router.refresh()); }
+    catch { setFeedback({ at, text: "No pudimos completar la operación. Intenta nuevamente." }); }
     finally { setPending(false); }
   }
-  const textFields = [
-    ["headline", "Presentación profesional", a.profile.headline, 180],
-    ["specialties", "Especialidades, separadas por coma", a.specialties.join(", "), 2000],
-  ] as const;
+  /** Lee el formulario de antecedentes; si algo no es válido lo explica junto al botón que se usó. */
+  function readDraft(at: string) {
+    const data = new FormData(draftRef.current!);
+    const other = data.get("otherTrade") === "on" ? csv(data.get("otherText")) : [];
+    if (data.get("otherTrade") === "on" && !other.length) { setFeedback({ at, text: "Escribe cuál es el otro trabajo que haces o desmarca Otro." }); return null; }
+    const raw = { city: data.get("city"), headline: data.get("headline"), bio: data.get("bio"), coverage: data.getAll("coverageAreas").map(String), categories: data.getAll("categories"), primaryCategory: data.get("primaryCategory"), specialties: other, years: data.get("years"), price: data.get("price"), availability: data.get("availability"), portfolio: String(data.get("portfolio") ?? "").split(/\r?\n/).map((v) => v.trim()).filter(Boolean) };
+    const parsed = professionalDraftSchema.safeParse(raw);
+    if (!parsed.success) { setFeedback({ at, text: parsed.error.issues[0]?.message ?? "Revisa los datos." }); return null; }
+    return parsed.data;
+  }
+  const note = (at: string) => feedback?.at === at ? <div aria-live="polite" role="status"><Alert tone="info">{feedback.text}</Alert></div> : null;
 
   return (
     <div className="space-y-8">
@@ -50,28 +60,31 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         <p className="text-sm text-muted-foreground">Los cambios de antecedentes retiran la publicación y requieren revisión.</p>
       </section>
 
-      <form className={panel} onSubmit={(event) => {
+      <form className={panel} onChange={(event) => {
+        const control = event.target as unknown as HTMLInputElement;
+        if (control.name in typed) setTyped((current) => ({ ...current, [control.name]: control.value }));
+      }} onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const raw = { city: data.get("city"), headline: data.get("headline"), bio: data.get("bio"), coverage: data.getAll("coverageAreas").map(String), categories: data.getAll("categories"), primaryCategory: data.get("primaryCategory"), specialties: csv(data.get("specialties")), years: data.get("years"), price: data.get("price"), availability: data.get("availability"), portfolio: String(data.get("portfolio") ?? "").split(/\r?\n/).map((v) => v.trim()).filter(Boolean) };
-        const parsed = professionalDraftSchema.safeParse(raw);
-        if (!parsed.success) { setMessage(parsed.error.issues[0]?.message ?? "Revisa los datos."); return; }
-        void execute(() => saveProfessionalDraft(parsed.data, a.revision, crypto.randomUUID()));
-      }}>
+        const draft = readDraft("draft");
+        if (draft) void execute("draft", () => saveProfessionalDraft(draft, a.revision, crypto.randomUUID()));
+      }} ref={draftRef}>
         <fieldset className="space-y-5" disabled={pending || locked}>
           <legend className="mb-4 text-2xl font-bold">Antecedentes profesionales</legend>
-          <div className="grid gap-5 sm:grid-cols-2">
-            {textFields.map(([name, label, value, max]) => (
-              <Field htmlFor={f(name)} key={name} label={label}><Input defaultValue={value} id={f(name)} maxLength={max} name={name} /></Field>
-            ))}
-          </div>
+          <Field htmlFor={f("headline")} label="Presentación profesional"><Input defaultValue={a.profile.headline} id={f("headline")} maxLength={180} name="headline" /></Field>
           <CoverageFields defaultCity={a.profile.city} defaultCoverage={a.profile.coverage_areas} idPrefix={f("coverage")} />
           <Field htmlFor={f("bio")} label="Experiencia y servicios"><Textarea className="min-h-32" defaultValue={a.profile.bio} id={f("bio")} maxLength={2000} name="bio" /></Field>
           <fieldset>
             <legend className="mb-1 font-semibold">Rubros de trabajo</legend>
             <div className="grid gap-x-4 sm:grid-cols-2">
               {categories.map((c) => <CheckboxRow key={c.id}><Checkbox defaultChecked={a.categories.includes(c.id)} name="categories" value={c.id} />{c.name}</CheckboxRow>)}
+              <CheckboxRow><Checkbox checked={otherTrade} name="otherTrade" onChange={(event) => setOtherTrade(event.target.checked)} />Otro</CheckboxRow>
             </div>
+            {otherTrade ? (
+              <div className="mt-3">
+                <Field htmlFor={f("otherText")} label="¿Qué otro trabajo haces?"><Input defaultValue={a.specialties.join(", ")} id={f("otherText")} maxLength={500} name="otherText" placeholder="Por ejemplo: tapicería, soldadura" /></Field>
+                <p className="mt-1 text-sm text-muted-foreground">Se muestra en tu perfil. Las solicitudes y los requisitos dependen de los rubros de la lista.</p>
+              </div>
+            ) : null}
           </fieldset>
           <Field htmlFor={f("primaryCategory")} label="Rubro principal">
             <Select defaultValue={a.primary_category ?? a.categories[0] ?? ""} id={f("primaryCategory")} name="primaryCategory" required>
@@ -86,6 +99,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           <Field htmlFor={f("availability")} label="Disponibilidad"><Textarea defaultValue={a.availability} id={f("availability")} maxLength={500} name="availability" placeholder="Días y horarios habituales" /></Field>
           <Field htmlFor={f("portfolio")} label="Portafolio: un enlace HTTPS por línea"><Textarea defaultValue={a.portfolio.join("\n")} id={f("portfolio")} maxLength={5010} name="portfolio" /></Field>
           <Button disabled={pending || locked} loading={pending} type="submit">Guardar borrador</Button>
+          {note("draft")}
         </fieldset>
       </form>
 
@@ -97,12 +111,13 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
             <p className="font-semibold">{r.description}</p>
             <p className="text-sm">{r.kind === "legal" ? "Requisito legal confirmado" : r.kind === "internal" ? `Criterio interno ${brand.name}` : "Información opcional"} · versión {r.version} · {r.required ? "Obligatorio" : "Opcional"}</p>
             {r.source_url ? <a className="inline-flex min-h-11 items-center text-sm text-primary underline" href={r.source_url} rel="noopener noreferrer" target="_blank">Consultar fuente</a> : null}
-            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void execute(() => uploadProfessionalDocument(data)); }}>
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void execute(r.id, () => uploadProfessionalDocument(data)); }}>
               <input name="requirement" type="hidden" value={r.id} />
               <Field htmlFor={`file-${r.id}`} label={`Archivo para ${r.requirement_key}`}>
                 <Input accept="application/pdf,image/png,image/jpeg" className={fileInput} disabled={pending || locked} id={`file-${r.id}`} name="file" required type="file" />
               </Field>
               <Button disabled={pending || locked} size="sm" type="submit" variant="outline">Cargar o reemplazar antecedente</Button>
+              {note(r.id)}
             </form>
           </div>
         )) : <Alert tone="info">Administración aún no ha configurado criterios para este rubro. Puedes guardar el borrador.</Alert>}
@@ -120,7 +135,13 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         ) : null}
       </section>
 
-      <form className="space-y-4 rounded-lg border border-border bg-card p-5" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void execute(() => submitProfessionalApplication(a.revision, data.get("consent") === "on", crypto.randomUUID())); }}>
+      <form className="space-y-4 rounded-lg border border-border bg-card p-5" onSubmit={(e) => {
+        e.preventDefault();
+        const consent = new FormData(e.currentTarget).get("consent") === "on";
+        if (!draftRef.current!.reportValidity()) return;
+        const draft = readDraft("submit");
+        if (draft) void execute("submit", () => submitProfessionalApplication(draft, a.revision, consent, crypto.randomUUID(), crypto.randomUUID()));
+      }}>
         <h2 className="text-2xl">Enviar a revisión</h2>
         {missing.length ? (
           <Alert title="Antes de enviar" tone="warning">
@@ -129,9 +150,9 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         ) : null}
         <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
         <Button disabled={pending || locked || !canSend || missing.length > 0} loading={pending} type="submit">Enviar postulación</Button>
+        <p className="text-sm text-muted-foreground">Al enviar también se guardan los cambios del formulario.</p>
+        {note("submit")}
       </form>
-
-      {message ? <div aria-live="polite" role="status"><Alert tone="info">{message}</Alert></div> : null}
 
       <section className="rounded-lg border border-border bg-card p-5">
         <h2 className="text-2xl">Historial de la postulación</h2>
