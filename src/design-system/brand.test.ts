@@ -13,7 +13,9 @@ function sources(dir: string): string[] {
 
 const normalized = (path: string) => path.replaceAll("\\", "/");
 // The module that owns the name, and the wordmark that renders it as two styled spans.
-const authorised = (path: string) => normalized(path).endsWith("design-system/brand.ts") || normalized(path).endsWith("shared/logo.tsx");
+const authorised = (path: string) => normalized(path).endsWith("design-system/brand.ts") || normalized(path).endsWith("shared/logo.tsx")
+  // Legal texts are fixed documents accepted by version and hash: the name is part of the accepted wording.
+  || normalized(path).endsWith("content/legal/documents.ts");
 
 function offendersFor(pattern: RegExp): string[] {
   const found: string[] = [];

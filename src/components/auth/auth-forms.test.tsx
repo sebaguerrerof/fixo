@@ -43,8 +43,8 @@ describe("Customer registration", () => {
   it("sends the normalised data (email lowercased, trimmed) and then tells the user to check their email, without saying whether the account existed", async () => {
     auth.registerCustomer.mockResolvedValue(undefined);
     view = mount(<CustomerSignUpForm />);
-    fillCustomer(); check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); submit(form()); await flush();
-    expect(auth.registerCustomer).toHaveBeenCalledWith({ firstName: "Ana", lastName: "Pérez", phone: "+56 9 1111 2222", email: "ana@ejemplo.cl", password: STRONG, confirmPassword: STRONG, acceptTerms: true });
+    fillCustomer(); check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(view.container.querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
+    expect(auth.registerCustomer).toHaveBeenCalledWith({ firstName: "Ana", lastName: "Pérez", phone: "+56 9 1111 2222", email: "ana@ejemplo.cl", password: STRONG, confirmPassword: STRONG, acceptTerms: true, acceptPrivacy: true });
     expect(view.container.textContent).toContain("Revisa tu correo");
     expect(view.container.textContent).toContain("Si podemos completar el registro");
   });
@@ -52,7 +52,7 @@ describe("Customer registration", () => {
   it("a mismatch between the passwords is reported on the confirmation field, tied to it, and the action is not called", async () => {
     view = mount(<CustomerSignUpForm />);
     fillCustomer({ "Repite la contraseña": "OtraClaveDistinta1" });
-    check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); submit(form()); await flush();
+    check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(view.container.querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
     expect(auth.registerCustomer).not.toHaveBeenCalled();
     const confirm = field(view.container, "Repite la contraseña") as HTMLInputElement;
     expect(confirm.getAttribute("aria-invalid")).toBe("true");
@@ -62,7 +62,7 @@ describe("Customer registration", () => {
   it("a weak password is explained under its own field", async () => {
     view = mount(<CustomerSignUpForm />);
     fillCustomer({ "Contraseña": "corta", "Repite la contraseña": "corta" });
-    check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); submit(form()); await flush();
+    check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(view.container.querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
     const password = field(view.container, "Contraseña") as HTMLInputElement;
     expect(document.getElementById(password.getAttribute("aria-describedby")!)!.textContent).toMatch(/12 caracteres/);
   });
@@ -70,7 +70,7 @@ describe("Customer registration", () => {
   it("a server failure shows a generic message and keeps the form (no detail leaks)", async () => {
     auth.registerCustomer.mockRejectedValue(new Error("duplicate key value violates unique constraint"));
     view = mount(<CustomerSignUpForm />);
-    fillCustomer(); check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); submit(form()); await flush();
+    fillCustomer(); check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(view.container.querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
     expect(view.container.textContent).toContain("No pudimos completar la solicitud. Inténtalo más tarde.");
     expect(view.container.textContent).not.toContain("duplicate key");
     expect(view.container.querySelector("form")).not.toBeNull();
@@ -80,7 +80,7 @@ describe("Customer registration", () => {
     const pending = deferred<void>();
     auth.registerCustomer.mockReturnValue(pending.promise);
     view = mount(<CustomerSignUpForm />);
-    fillCustomer(); check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); submit(form()); await flush();
+    fillCustomer(); check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(view.container.querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
     expect(byText<HTMLButtonElement>(form(), "button[type=submit]", "Crear cuenta").getAttribute("aria-busy")).toBe("true");
     pending.resolve(); await flush();
   });
@@ -102,12 +102,12 @@ describe("Technician application registration", () => {
     auth.registerTechnician.mockResolvedValue(undefined);
     view = mount(<TechnicianSignUpForm categories={categories} />);
     fillCustomer(); pickCommunes(view.container, "Metropolitana de Santiago", "Providencia", ["Ñuñoa"]);
-    check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); submit(form()); await flush();
+    check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(view.container.querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
     expect(auth.registerTechnician).not.toHaveBeenCalled();
     expect(view.container.textContent).toContain("Selecciona al menos un rubro.");
     check(view.container.querySelector<HTMLInputElement>("input[name=categoryIds][value=electricidad]")!); submit(form()); await flush();
     expect(auth.registerTechnician).toHaveBeenCalledTimes(1);
-    expect(auth.registerTechnician.mock.calls[0][0]).toMatchObject({ categoryIds: ["electricidad"], city: "Providencia", coverageAreas: "Providencia, Ñuñoa", email: "ana@ejemplo.cl", acceptTerms: true });
+    expect(auth.registerTechnician.mock.calls[0][0]).toMatchObject({ categoryIds: ["electricidad"], city: "Providencia", coverageAreas: "Providencia, Ñuñoa", email: "ana@ejemplo.cl", acceptTerms: true, acceptPrivacy: true });
   });
 
   it("says that the application stays pending until an administrative review", () => {

@@ -1,7 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 
+import { ConsentFields } from "@/components/legal/consent-fields";
 import { CoverageFields } from "@/components/technicians/coverage-fields";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -48,7 +48,7 @@ function RegistrationForm({ technician = false, categories = [] }: { technician?
     <form className="space-y-5" noValidate onSubmit={async (event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
-      const raw = { ...Object.fromEntries(data), acceptTerms: data.get("acceptTerms") === "on", categoryIds: data.getAll("categoryIds"), coverageAreas: data.getAll("coverageAreas").map(String).join(", ") };
+      const raw = { ...Object.fromEntries(data), acceptTerms: data.get("acceptTerms") === "on", acceptPrivacy: data.get("acceptPrivacy") === "on", categoryIds: data.getAll("categoryIds"), coverageAreas: data.getAll("coverageAreas").map(String).join(", ") };
       const parsed = technician ? technicianRegistrationInputSchema.safeParse(raw) : customerRegistrationInputSchema.safeParse(raw);
       if (!parsed.success) { setErrors(firstIssuePerField(parsed.error.issues)); return; }
       setErrors({}); setMessage(""); setPending(true);
@@ -80,11 +80,7 @@ function RegistrationForm({ technician = false, categories = [] }: { technician?
           <p className="text-sm leading-6 text-muted-foreground">Tu postulación quedará pendiente. Después de confirmar tu correo podrás completar tu perfil; se publicará solo tras una revisión administrativa.</p>
         </>
       ) : null}
-      <CheckboxRow>
-        <Checkbox aria-invalid={errors.acceptTerms ? true : undefined} name="acceptTerms" required />
-        <span>Acepto los <Link className="font-semibold underline" href="/terminos">términos de uso</Link> y la <Link className="font-semibold underline" href="/privacidad">política de privacidad</Link>.</span>
-      </CheckboxRow>
-      {errors.acceptTerms ? <p className="text-sm text-destructive-soft-foreground" role="alert">{errors.acceptTerms}</p> : null}
+      <ConsentFields errors={errors} technician={technician} />
       {message ? <Alert tone="danger">{message}</Alert> : null}
       <Button className="w-full" loading={pending} size="lg" type="submit">{technician ? "Enviar postulación" : "Crear cuenta"}</Button>
     </form>

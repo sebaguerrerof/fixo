@@ -137,10 +137,11 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
 
       <form className="space-y-4 rounded-lg border border-border bg-card p-5" onSubmit={(e) => {
         e.preventDefault();
-        const consent = new FormData(e.currentTarget).get("consent") === "on";
+        const declarations = new FormData(e.currentTarget);
+        const consent = declarations.get("consent") === "on", publication = declarations.get("publication") === "on";
         if (!draftRef.current!.reportValidity()) return;
         const draft = readDraft("submit");
-        if (draft) void execute("submit", () => submitProfessionalApplication(draft, a.revision, consent, crypto.randomUUID(), crypto.randomUUID()));
+        if (draft) void execute("submit", () => submitProfessionalApplication(draft, a.revision, consent, publication, crypto.randomUUID(), crypto.randomUUID()));
       }}>
         <h2 className="text-2xl">Enviar a revisión</h2>
         {missing.length ? (
@@ -149,6 +150,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           </Alert>
         ) : null}
         <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
+        <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="publication" required /><span className="text-sm">Autorizo que {brand.name} publique, si mi postulación es aprobada, los campos profesionales indicados en la <TextLink className="underline" href="/privacidad">Política de privacidad</TextLink>.</span></CheckboxRow>
         <Button disabled={pending || locked || !canSend || missing.length > 0} loading={pending} type="submit">Enviar postulación</Button>
         <p className="text-sm text-muted-foreground">Al enviar también se guardan los cambios del formulario.</p>
         {note("submit")}

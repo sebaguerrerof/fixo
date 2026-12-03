@@ -547,3 +547,28 @@ Fuera del alcance del `PLAN.md` actual (Sprint 06 documenta; no autoriza recurso
 - Admin: "Aprobar documento" desactivado mientras la inspeccion no este limpia.
 - Verificado: `tsc`, `lint`, `build`, `npm test`; la consulta con nombres de rubros respondio 200 en Supabase local (sin filas). NO probado en navegador.
 - Prueba completa del owner: el bloqueo final era "Experiencia y servicios" sin guardar.
+
+## 2026-12-03 — PR #30 en producción y textos legales (rama legal/publish-documents, sin publicar)
+
+PR #30 fusionado (fb08e7f) y desplegado; prueba de humo 200 en rutas principales.
+
+Textos legales: pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md (Sprint 06). El propietario confirmó que están aprobados por abogado, que los documentos internos de legales/ no van al repositorio (es público; excluidos en .git/info/exclude) y que los clientes ya están habilitados.
+
+Hecho:
+- Cinco páginas públicas (versión 2026-12-03) desde src/content/legal/documents.ts; /terminos redirige; enlaces en pie y formularios.
+- Dos casillas separadas sin marcar en registro e invitación; autorización de publicación al enviar la postulación.
+- Migración 20261204090000: documentos con huella, evidencia solo de versiones vigentes, sin la versión fija 2026-11-08 en cuentas nuevas e invitaciones, envío de postulación exige autorización, funciones de depuración.
+- scripts/ops/depurar-datos.ps1: informa por defecto; -Ejecutar borra documentos vencidos.
+
+Frases cambiadas respecto del texto aprobado (requieren visto bueno del abogado):
+- Términos §2, privacidad §2 y §4, aviso legal y condiciones para técnicos §4: solicitudes y trabajos dejan de describirse como futuros.
+- Privacidad §6: reemplazada la frase de "política propuesta"; los registros de seguridad pasan de "hasta 12 meses" a "mientras sean necesarios, con revisión periódica"; respaldos: "acceso restringido; al restaurar se vuelven a aplicar las eliminaciones".
+
+Validación local: 720 pruebas (8 omitidas), pgTAP 312, lint, tsc y build correctos. No probado en navegador. Scripts de integración editados solo con comprobación de sintaxis. En la base local la función de invitación y una huella se aplicaron con psql; la migración completa desde cero la verifica CI. Por error una orden psql se lanzó contra el contenedor de otro proyecto local; falló en la primera instrucción sin cambios.
+
+Pendiente / riesgos:
+- Publicar: respaldo, migración y despliegue seguidos (entre ambos no se pueden enviar postulaciones). Si se publica otro día, actualizar la versión/fecha.
+- Cuentas existentes no tienen evidencia nueva ni se les pide reaceptar.
+- Manual: aviso de 30 días y cierre de cuentas inactivas (la herramienta solo lista), eliminación de cuentas a pedido, reaplicar eliminaciones tras restaurar (no hay registro de eliminaciones).
+- No se registra el retiro de la autorización; se gestiona por correo y retiro de la publicación.
+- Verificar que privacidad@ y soporte@ reciben correo y se revisan a diario (plazo de 2 días hábiles).

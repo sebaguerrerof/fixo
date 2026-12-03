@@ -15,7 +15,8 @@ export const customerRegistrationInputSchema = z.object({
   firstName: nameSchema, lastName: nameSchema, phone: phoneSchema,
   email: z.string().trim().toLowerCase().email("Ingresa un correo válido.").max(254),
   password: newPasswordSchema, confirmPassword: z.string(),
-  acceptTerms: z.boolean().refine(value => value, "Debes aceptar los términos y la privacidad."),
+  acceptTerms: z.boolean().refine(value => value, "Debes aceptar los términos y condiciones."),
+  acceptPrivacy: z.boolean().refine(value => value, "Debes autorizar el tratamiento de tus datos."),
 }).refine(value => value.password === value.confirmPassword, { path: ["confirmPassword"], message: "Las contraseñas no coinciden." })
   .refine(value => value.firstName.length + value.lastName.length + 1 <= 120, { path: ["lastName"], message: "El nombre completo admite hasta 120 caracteres." });
 
