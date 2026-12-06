@@ -22,7 +22,7 @@ export default function DesignSystemPage() {
         <h1 className="text-4xl">Sistema de diseño</h1>
         <p className="max-w-prose leading-7 text-muted-foreground">Todo lo visual de {brand.name} en un solo lugar: la marca, los colores institucionales, la tipografía y los componentes. Esta página se arma con los mismos valores y componentes que usa el sitio, por lo que siempre está al día.</p>
         <nav aria-label="Secciones">
-          <ul className="flex flex-wrap gap-x-5">{sections.map(([id, label]) => <li key={id}><a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline" href={`#${id}`}>{label}</a></li>)}</ul>
+          <ul className="flex flex-wrap gap-x-5">{sections.map(([id, label]) => <li key={id}><a className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-primary underline" href={`#${id}`}>{label}</a></li>)}</ul>
         </nav>
       </header>
       <BrandSection />
