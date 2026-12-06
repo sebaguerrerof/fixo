@@ -53,8 +53,20 @@ describe("CredentialCard", () => {
   it("does not invent a serial number, a review date or a photo", () => {
     render(<CredentialCard technician={technician} />);
     expect(container.textContent).not.toMatch(/N[º°.]\s*\d|serie|\b(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\s+\d{4}/i);
-    expect(container.querySelector("img")).toBeNull();
+    // Only the brand mark is an image: a person's photo appears only when the profile has a public one.
+    expect([...container.querySelectorAll("img")].filter((image) => !image.getAttribute("src")!.startsWith("/brand/"))).toEqual([]);
   });
+
+  it("shows the public photo when the profile has one", () => {
+    render(<CredentialCard technician={{ ...technician, avatarUrl: "/api/technician-photos/camila-rojas" }} />);
+    expect(container.querySelector("img[src='/api/technician-photos/camila-rojas']")).not.toBeNull();
+  });
+
+  it("ignores an avatar address that is not the public photo route", () => {
+    render(<CredentialCard technician={{ ...technician, avatarUrl: "https://otro.example/foto.png" }} />);
+    expect([...container.querySelectorAll("img")].filter((image) => !image.getAttribute("src")!.startsWith("/brand/"))).toEqual([]);
+  });
+
 
   it("stamps only approved profiles (active or verified)", () => {
     render(<CredentialCard technician={technician} />);

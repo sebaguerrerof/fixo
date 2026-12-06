@@ -36,6 +36,7 @@ const routes = [
   { path: "/auth/update-password", migrated: true, identify: { selector: "h1", text: "Define tu nueva contraseña" } },
   { path: "/auth/callback", migrated: true, identify: { selector: "h1", text: "El enlace no está disponible" } },
   // Component catalog (development + demo mode only): forms that normally sit behind a session or real persistence, with sample data.
+  { path: "/design-system", migrated: true, identify: { selector: "h1", text: "Sistema de diseño" } },
   { path: "/design", migrated: true, identify: { selector: "h1", text: "Catálogo de componentes" } },
   { path: "/recuperar-contrasena", migrated: true, identify: { selector: "h1", text: "Recupera tu acceso" } },
   // Pages behind a session (demo accounts; the app must run with NEXT_PUBLIC_DEMO_MODE=true). Views that need real persistence

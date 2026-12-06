@@ -2,44 +2,20 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { CONTRAST_PAIRS } from "@/design-system/token-catalog";
+import { contrastRatio, readTokenValues } from "@/design-system/read-tokens";
+
 const css = readFileSync("src/app/globals.css", "utf8");
+const themes = readTokenValues(css);
 
-function block(selector: string): Record<string, [number, number, number]> {
-  const start = css.indexOf(`${selector} {`);
-  const body = css.slice(start, css.indexOf("\n  }", start));
-  const tokens: Record<string, [number, number, number]> = {};
-  for (const match of body.matchAll(/--([a-z-]+):\s*(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%;/g)) tokens[match[1]] = [Number(match[2]), Number(match[3]), Number(match[4])];
-  return tokens;
-}
-
-function luminance([h, s, l]: [number, number, number]): number {
-  const sat = s / 100, light = l / 100, a = sat * Math.min(light, 1 - light);
-  const f = (n: number) => { const k = (n + h / 30) % 12; return light - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
-  const [r, g, b] = [f(0), f(8), f(4)].map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function ratio(a: [number, number, number], b: [number, number, number]): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-// Every text-on-surface pairing the components use. Each must reach WCAG AA (4.5:1) in both themes.
-const pairs: ReadonlyArray<readonly [string, string]> = [
-  ["foreground", "background"], ["card-foreground", "card"], ["muted-foreground", "background"], ["muted-foreground", "card"], ["muted-foreground", "muted"],
-  ["primary-foreground", "primary"], ["primary", "background"], ["primary", "card"], ["secondary-foreground", "secondary"], ["accent-foreground", "accent"],
-  ["destructive-foreground", "destructive"], ["destructive-soft-foreground", "destructive-soft"], ["success-soft-foreground", "success-soft"],
-  ["warning-soft-foreground", "warning-soft"], ["info-soft-foreground", "info-soft"], ["success-foreground", "success"], ["info-foreground", "info"],
-  ["inverse-foreground", "inverse"], ["inverse-muted", "inverse"], ["inverse-accent", "inverse"],
-];
 
 describe.each([[":root"], [".dark"]])("design tokens %s", (selector) => {
-  const tokens = { ...block(":root"), ...(selector === ".dark" ? block(".dark") : {}) };
+  const tokens = selector === ".dark" ? themes.dark : themes.light;
 
-  it.each(pairs)("%s on %s reaches AA contrast (4.5:1)", (fg, bg) => {
+  it.each(CONTRAST_PAIRS)("%s on %s reaches AA contrast (4.5:1)", (fg, bg) => {
     expect(tokens[fg], `missing token --${fg}`).toBeDefined();
     expect(tokens[bg], `missing token --${bg}`).toBeDefined();
-    expect(ratio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(4.5);
   });
 });
 

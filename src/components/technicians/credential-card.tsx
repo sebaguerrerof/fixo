@@ -47,7 +47,7 @@ export function CredentialCard({ technician, variant = "card", animateStamp = fa
   return (
     <article className="relative overflow-hidden rounded-lg border-2 border-foreground bg-card">
       <div className="flex items-center justify-between bg-inverse px-4 py-2 text-inverse-foreground">
-        <span className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.16em]"><LogoMark className="size-5" />{brand.name}</span>
+        <span className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.16em]"><LogoMark className="size-5" inverse />{brand.name}</span>
         <span className="text-xs font-semibold uppercase tracking-[0.16em] text-inverse-muted">Técnico</span>
       </div>
       <div className={cn("p-4", page ? "sm:p-6" : "sm:p-5")}>

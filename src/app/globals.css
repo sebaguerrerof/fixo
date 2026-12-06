@@ -12,21 +12,21 @@
   :root {
     color-scheme: light;
 
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --background: 216 40% 98%;
+    --foreground: 214 97% 13%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 196 78% 34%;
+    --card-foreground: 214 97% 13%;
+    --primary: 216.3 97.7% 17.3%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 196 38% 93%;
-    --secondary-foreground: 197 78% 23%;
-    --muted: 210 30% 94%;
-    --muted-foreground: 215 16% 37%;
-    --accent: 196 38% 93%;
-    --accent-foreground: 197 78% 23%;
-    --border: 214 24% 88%;
-    --input: 214 24% 84%;
-    --ring: 196 78% 34%;
+    --secondary: 216 45% 94%;
+    --secondary-foreground: 216.3 97.7% 17.3%;
+    --muted: 216 33% 95%;
+    --muted-foreground: 216 20% 36%;
+    --accent: 152 52% 92%;
+    --accent-foreground: 158 99% 17%;
+    --border: 216 26% 88%;
+    --input: 216 22% 80%;
+    --ring: 216.3 97.7% 17.3%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
@@ -34,11 +34,11 @@
     --destructive-soft-foreground: 0 70% 33%;
     --destructive-border: 0 78% 88%;
 
-    --success: 152 60% 30%;
+    --success: 158 99% 26%;
     --success-foreground: 0 0% 100%;
-    --success-soft: 152 60% 95%;
-    --success-soft-foreground: 153 70% 20%;
-    --success-border: 152 45% 80%;
+    --success-soft: 152 55% 94%;
+    --success-soft-foreground: 158 98% 17%;
+    --success-border: 152 45% 78%;
 
     --warning: 38 92% 50%;
     --warning-foreground: 30 50% 15%;
@@ -53,14 +53,14 @@
     --info-border: 200 70% 82%;
 
     /* Dark panels that stay dark in both themes (hero cards, bottom navigation). */
-    --inverse: 222 47% 9%;
-    --inverse-foreground: 210 40% 98%;
-    --inverse-muted: 215 20% 72%;
-    --inverse-accent: 190 80% 58%;
-    --inverse-border: 215 20% 24%;
+    --inverse: 216.3 97.7% 17.3%;
+    --inverse-foreground: 216 40% 98%;
+    --inverse-muted: 216 40% 78%;
+    --inverse-accent: 150 100% 40.8%;
+    --inverse-border: 216 60% 28%;
 
     --radius: 0.85rem;
-    --shadow-color: 215 31% 25%;
+    --shadow-color: 216 45% 20%;
     --shadow-soft: 0 14px 36px -20px hsl(var(--shadow-color) / 0.30);
     --shadow-lift: 0 20px 50px -24px hsl(var(--shadow-color) / 0.38);
 
@@ -74,21 +74,21 @@
   .dark {
     color-scheme: dark;
 
-    --background: 222 28% 7%;
-    --foreground: 210 30% 96%;
-    --card: 222 24% 10%;
-    --card-foreground: 210 30% 96%;
-    --primary: 190 80% 48%;
-    --primary-foreground: 222 47% 7%;
-    --secondary: 215 22% 17%;
-    --secondary-foreground: 190 70% 82%;
-    --muted: 218 20% 14%;
-    --muted-foreground: 215 14% 68%;
-    --accent: 215 22% 17%;
-    --accent-foreground: 190 70% 82%;
-    --border: 215 18% 20%;
-    --input: 215 18% 26%;
-    --ring: 190 80% 48%;
+    --background: 216 60% 6%;
+    --foreground: 216 40% 96%;
+    --card: 216 50% 9%;
+    --card-foreground: 216 40% 96%;
+    --primary: 216 95% 72%;
+    --primary-foreground: 216 98% 9%;
+    --secondary: 216 40% 17%;
+    --secondary-foreground: 216 85% 88%;
+    --muted: 216 40% 13%;
+    --muted-foreground: 216 18% 70%;
+    --accent: 158 50% 14%;
+    --accent-foreground: 150 85% 68%;
+    --border: 216 32% 20%;
+    --input: 216 30% 27%;
+    --ring: 216 95% 72%;
 
     --destructive: 0 72% 60%;
     --destructive-foreground: 222 47% 7%;
@@ -96,11 +96,11 @@
     --destructive-soft-foreground: 0 90% 82%;
     --destructive-border: 0 40% 28%;
 
-    --success: 152 52% 46%;
-    --success-foreground: 222 47% 7%;
-    --success-soft: 152 38% 14%;
-    --success-soft-foreground: 152 60% 76%;
-    --success-border: 152 34% 26%;
+    --success: 150 75% 45%;
+    --success-foreground: 216 60% 6%;
+    --success-soft: 158 45% 13%;
+    --success-soft-foreground: 150 70% 76%;
+    --success-border: 158 40% 26%;
 
     --warning: 38 92% 55%;
     --warning-foreground: 30 60% 10%;
@@ -114,13 +114,13 @@
     --info-soft-foreground: 199 90% 78%;
     --info-border: 201 40% 28%;
 
-    --inverse: 222 30% 13%;
-    --inverse-foreground: 210 30% 96%;
-    --inverse-muted: 215 16% 68%;
-    --inverse-accent: 190 80% 58%;
-    --inverse-border: 215 18% 24%;
+    --inverse: 216 80% 13%;
+    --inverse-foreground: 216 40% 96%;
+    --inverse-muted: 216 30% 74%;
+    --inverse-accent: 150 100% 45%;
+    --inverse-border: 216 50% 24%;
 
-    --shadow-color: 222 60% 2%;
+    --shadow-color: 216 70% 2%;
   }
 
   * { @apply border-border; }

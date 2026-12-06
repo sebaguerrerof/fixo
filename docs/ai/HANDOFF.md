@@ -590,3 +590,18 @@ Hecho:
 Validación local: 732 pruebas, pgTAP 325, repetición de migraciones con Postgres embebido (77), lint, tsc y build. No probado en navegador ni en producción.
 
 Pendiente: texto propuesto para el abogado en legales/foto-perfil-propuesta.md (fuera del repositorio). Al publicar la versión nueva: migración con la autorización includes_photo=true y forma de que los técnicos ya aprobados la acepten. Aplicar la migración en producción antes de desplegar la web.
+
+## 2026-12-06 · Logo institucional, paleta y /design-system
+
+Pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md (Sprint 06). Sin cambios de base de datos.
+
+Hecho:
+- Logo: originales en logo/ (logo-vertical.png, favicon.png). scripts/brand/build-logo-assets.mjs genera public/brand/*.png (claro y para fondo oscuro), src/app/icon.png, apple-icon.png y src/design-system/logo-assets.ts. Se elimina el icon.svg antiguo.
+- Paleta: tokens de src/app/globals.css rehechos desde los colores medidos del logo (azul #012357 principal, verde #018D59 / #00D068 acento), claro y oscuro. brand.themeColor y la imagen Open Graph alineados. Pares de contraste en src/design-system/token-catalog.ts (AA 4.5:1, probados en ambos temas).
+- Logo/LogoMark usan las imágenes (versión según tema; inverse siempre para fondo oscuro).
+- /design-system (estática, noindex): marca, colores (leídos de globals.css), tipografía, forma/movimiento y componentes en tema claro y oscuro. Una prueba exige documentar cada token nuevo. Añadida a la auditoría de UI.
+- PageHeader acepta as="h3" para mostrarse como muestra sin duplicar el h1.
+
+Validación local: 752 pruebas, lint, tsc y build; revisión visual de portada y de la página. Auditoría de UI (CI) pendiente.
+
+Pendiente: revisar en CI la auditoría de contraste/targets con la nueva paleta; el propietario decide si ajusta tonos.
