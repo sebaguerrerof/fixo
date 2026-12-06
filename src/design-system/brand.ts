@@ -11,7 +11,7 @@ export const brand = {
   domain: "soyfixo.cl",
   url: "https://www.soyfixo.cl",
   locale: "es-CL",
-  themeColor: { light: "#0f7d97", dark: "#0b1118" },
+  themeColor: { light: "#012357", dark: "#040d1f" },
 } as const;
 
 export const brandTitle = (page?: string): string => (page ? `${page} | ${brand.name}` : `${brand.name} | ${brand.tagline}`);
