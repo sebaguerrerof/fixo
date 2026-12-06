@@ -50,6 +50,16 @@ function mapTechnician(value: unknown): Technician {
 
 const technicianSelection = "user_id, slug, city, coverage_areas, headline, bio, status, years_of_experience, emergency_enabled, starting_price_clp, profiles!inner(full_name, avatar_url), technician_categories!inner(category_id, categories(name)), technician_specialties(name), technician_metrics(rating, review_count, completed_jobs, response_time_minutes, completion_rate)";
 
+/** Technicians whose profile photo is public (reviewed, inspected and covered by the authorization) get the public photo address. */
+async function withPublicPhotos(technicians: readonly Technician[]): Promise<readonly Technician[]> {
+  if (technicians.length === 0) return technicians;
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("technicians_with_public_photo");
+  if (error || !Array.isArray(data)) return technicians;
+  const slugs = new Set(data.filter((slug): slug is string => typeof slug === "string"));
+  return technicians.map((technician) => (slugs.has(technician.slug) ? { ...technician, avatarUrl: `/api/technician-photos/${technician.slug}` } : { ...technician, avatarUrl: null }));
+}
+
 export class SupabaseTechnicianRepository implements TechnicianRepository {
   async listCategories(): Promise<readonly Category[]> {
     const supabase = await getSupabaseServerClient();
@@ -86,14 +96,14 @@ export class SupabaseTechnicianRepository implements TechnicianRepository {
     const { data, error } = await query;
     throwIfSupabaseError(error, "No pudimos cargar el directorio de técnicos");
 
-    return sortTechnicians(asRecords(data).map(mapTechnician).filter((technician) => matchesClientFilters(technician, filters)), filters.sort);
+    return sortTechnicians(await withPublicPhotos(asRecords(data).map(mapTechnician).filter((technician) => matchesClientFilters(technician, filters))), filters.sort);
   }
 
   async findBySlug(slug: string): Promise<Technician | null> {
     const supabase = await getSupabaseServerClient();
     const { data, error } = await supabase.from("technician_profiles").select(technicianSelection).eq("slug", slug).maybeSingle();
     throwIfSupabaseError(error, "No pudimos cargar el perfil del técnico");
-    return data ? mapTechnician(data) : null;
+    return data ? (await withPublicPhotos([mapTechnician(data)]))[0] ?? null : null;
   }
 
   async findByUserId(userId: string): Promise<Technician | null> {

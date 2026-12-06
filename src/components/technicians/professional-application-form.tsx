@@ -2,21 +2,25 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import { saveProfessionalDraft, submitProfessionalApplication, uploadProfessionalDocument } from "@/app/tecnico/postulacion/actions";
+import { saveProfessionalDraft, submitProfessionalApplication, uploadProfessionalDocument, uploadProfilePhoto } from "@/app/tecnico/postulacion/actions";
 import { CoverageFields } from "@/components/technicians/coverage-fields";
+import { PlainImage } from "@/components/shared/plain-image";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox, CheckboxRow, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { TextLink } from "@/components/ui/text-link";
 import { brand } from "@/design-system/brand";
+import { shrinkImage } from "@/lib/shrink-image";
 import type { ProfessionalApplication, ProfessionalRequirement } from "@/domain/technicians/application";
 import { professionalDraftSchema } from "@/domain/technicians/application";
 import { draftBlockers, submissionBlockers } from "@/domain/technicians/review-blockers";
-import { applicationStateLabel, documentReviewLabel, documentTypeLabel, inspectionStateLabel, professionalEventLabel } from "@/domain/technicians/application-labels";
+import { applicationStateLabel, documentReviewLabel, inspectionStateLabel, professionalEventLabel } from "@/domain/technicians/application-labels";
 
 const csv = (value: FormDataEntryValue | null) => String(value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
 const fileInput = "h-auto min-h-11 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-secondary-foreground";
 const panel = "space-y-5 rounded-lg border border-border bg-card p-5";
+/** The platform limits one upload request to about 4.5 MB. */
+const MAX_UPLOAD = 4_000_000;
 
 export function ProfessionalApplicationForm({ application: a, categories, requirements }: { application: ProfessionalApplication; categories: { id: string; name: string }[]; requirements: ProfessionalRequirement[] }) {
   const uid = useId();
@@ -30,6 +34,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
   const pending = saving || refreshing;
   const router = useRouter();
   const locked = ["suspended", "temporarily_suspended", "banned"].includes(a.profile.status);
+  const photo = a.documents.find((d) => d.document_type === "profile_photo" && d.current_document);
   const canSend = ["draft", "needs_information", "rejected"].includes(a.state);
   const missing = canSend ? [...draftBlockers(typed).map((item) => `Completa: ${item}`), ...submissionBlockers(a, requirements)] : [];
   async function execute(at: string, run: () => Promise<{ ok: boolean; message: string; saved?: boolean }>) {
@@ -48,6 +53,15 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
     if (!parsed.success) { setFeedback({ at, text: parsed.error.issues[0]?.message ?? "Revisa los datos." }); return null; }
     return parsed.data;
   }
+  /** A file is uploaded as soon as it is chosen, so there is no separate upload button. Large photos are reduced first. */
+  async function pick(at: string, input: HTMLInputElement, send: (file: File) => Promise<{ ok: boolean; message: string }>, options: { maxSide: number; above: number }) {
+    const chosen = input.files?.[0];
+    if (!chosen) return;
+    const file = await shrinkImage(chosen, options.maxSide, { above: options.above });
+    input.value = "";
+    if (file.size > MAX_UPLOAD) { setFeedback({ at, text: "El archivo pesa más de 4 MB. Usa una foto más liviana o un PDF más pequeño." }); return; }
+    await execute(at, () => send(file));
+  }
   const note = (at: string) => feedback?.at === at ? <div aria-live="polite" role="status"><Alert tone="info">{feedback.text}</Alert></div> : null;
 
   return (
@@ -60,16 +74,52 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         <p className="text-sm text-muted-foreground">Los cambios de antecedentes retiran la publicación y requieren revisión.</p>
       </section>
 
-      <form className={panel} onChange={(event) => {
+      <form className="space-y-8" onChange={(event) => {
         const control = event.target as unknown as HTMLInputElement;
         if (control.name in typed) setTyped((current) => ({ ...current, [control.name]: control.value }));
       }} onSubmit={(event) => {
         event.preventDefault();
-        const draft = readDraft("draft");
-        if (draft) void execute("draft", () => saveProfessionalDraft(draft, a.revision, crypto.randomUUID()));
+        const declarations = new FormData(event.currentTarget);
+        const consent = declarations.get("consent") === "on", publication = declarations.get("publication") === "on";
+        const draft = readDraft("submit");
+        if (draft) void execute("submit", () => submitProfessionalApplication(draft, a.revision, consent, publication, crypto.randomUUID(), crypto.randomUUID()));
       }} ref={draftRef}>
+        <section className={panel}>
+          <h2 className="text-2xl">1. Tus documentos</h2>
+          <p className="max-w-prose text-sm leading-6 text-muted-foreground">Elige el archivo y se sube solo. PDF, PNG o JPEG de hasta 4 MB; las fotos grandes se reducen automáticamente.</p>
+          {requirements.length ? requirements.map((r) => {
+            const current = a.documents.find((d) => d.requirement_id === r.id && d.current_document);
+            return (
+              <div className="space-y-2 rounded-lg border border-border p-4" key={r.id}>
+                <p className="font-semibold">{r.description}</p>
+                <p className="text-sm">{r.kind === "legal" ? "Requisito legal confirmado" : r.kind === "internal" ? `Criterio interno ${brand.name}` : "Información opcional"} · {r.required ? "Obligatorio" : "Opcional"}</p>
+                {r.source_url ? <a className="inline-flex min-h-11 items-center text-sm text-primary underline" href={r.source_url} rel="noopener noreferrer" target="_blank">Consultar fuente</a> : null}
+                {current ? <p className="text-sm font-medium">Recibido · Inspección: {inspectionStateLabel(current.inspection_status)} · Revisión: {documentReviewLabel(current.status)}{current.review_reason ? ` · ${current.review_reason}` : ""}</p> : null}
+                <Field htmlFor={f(`file-${r.id}`)} label={current ? "Reemplazar archivo" : "Subir archivo"}>
+                  <Input accept="application/pdf,image/png,image/jpeg" className={fileInput} disabled={pending || locked} id={f(`file-${r.id}`)} onChange={(event) => { void pick(r.id, event.currentTarget, (file) => { const body = new FormData(); body.set("requirement", r.id); body.set("file", file); return uploadProfessionalDocument(body); }, { maxSide: 2400, above: 2_500_000 }); }} type="file" />
+                </Field>
+                {note(r.id)}
+              </div>
+            );
+          }) : <Alert tone="info">Todavía no hay documentos configurados para tu rubro principal. Puedes completar el resto y enviar.</Alert>}
+        </section>
+
+        <section className={panel}>
+          <h2 className="text-2xl">2. Tu foto <span className="text-base font-normal text-muted-foreground">(opcional)</span></h2>
+          <p className="max-w-prose text-sm leading-6 text-muted-foreground">Una foto clara de tu rostro, de frente. El equipo la revisa antes de que pueda mostrarse en tu perfil público.</p>
+          <div className="flex items-center gap-4">
+            {photo && photo.inspection_status === "clean" ? <PlainImage alt="Tu foto de perfil" className="size-24 rounded-full border border-border object-cover" height={96} src={`/api/technician-documents/${photo.id}?vista=1`} width={96} /> : null}
+            {photo ? <p className="text-sm font-medium">Foto recibida · Inspección: {inspectionStateLabel(photo.inspection_status)} · Revisión: {documentReviewLabel(photo.status)}</p> : null}
+          </div>
+          <Field htmlFor={f("photo")} label={photo ? "Cambiar foto" : "Subir foto"}>
+            <Input accept="image/png,image/jpeg" className={fileInput} disabled={pending || locked} id={f("photo")} onChange={(event) => { void pick("photo", event.currentTarget, (file) => { const body = new FormData(); body.set("file", file); return uploadProfilePhoto(body); }, { maxSide: 1200, above: 0 }); }} type="file" />
+          </Field>
+          {note("photo")}
+        </section>
+
+        <section className={panel}>
         <fieldset className="space-y-5" disabled={pending || locked}>
-          <legend className="mb-4 text-2xl font-bold">Antecedentes profesionales</legend>
+          <legend className="mb-4 text-2xl font-bold">3. Sobre tu trabajo</legend>
           <Field htmlFor={f("headline")} label="Presentación profesional"><Input defaultValue={a.profile.headline} id={f("headline")} maxLength={180} name="headline" /></Field>
           <CoverageFields defaultCity={a.profile.city} defaultCoverage={a.profile.coverage_areas} idPrefix={f("coverage")} />
           <Field htmlFor={f("bio")} label="Experiencia y servicios"><Textarea className="min-h-32" defaultValue={a.profile.bio} id={f("bio")} maxLength={2000} name="bio" /></Field>
@@ -98,62 +148,25 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           </div>
           <Field htmlFor={f("availability")} label="Disponibilidad"><Textarea defaultValue={a.availability} id={f("availability")} maxLength={500} name="availability" placeholder="Días y horarios habituales" /></Field>
           <Field htmlFor={f("portfolio")} label="Portafolio: un enlace HTTPS por línea"><Textarea defaultValue={a.portfolio.join("\n")} id={f("portfolio")} maxLength={5010} name="portfolio" /></Field>
-          <Button disabled={pending || locked} loading={pending} type="submit">Guardar borrador</Button>
-          {note("draft")}
         </fieldset>
-      </form>
+        </section>
 
-      <section className={panel}>
-        <h2 className="text-2xl">Documentación del rubro</h2>
-        <p className="max-w-prose text-sm leading-6 text-muted-foreground">Guarda primero el rubro principal para ver sus requisitos. Archivos PDF sin contenido activo, PNG o JPEG, hasta 10 MiB. La cuarentena termina después de una inspección automática real.</p>
-        {requirements.length ? requirements.map((r) => (
-          <div className="space-y-2 rounded-lg border border-border p-4" key={r.id}>
-            <p className="font-semibold">{r.description}</p>
-            <p className="text-sm">{r.kind === "legal" ? "Requisito legal confirmado" : r.kind === "internal" ? `Criterio interno ${brand.name}` : "Información opcional"} · versión {r.version} · {r.required ? "Obligatorio" : "Opcional"}</p>
-            {r.source_url ? <a className="inline-flex min-h-11 items-center text-sm text-primary underline" href={r.source_url} rel="noopener noreferrer" target="_blank">Consultar fuente</a> : null}
-            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void execute(r.id, () => uploadProfessionalDocument(data)); }}>
-              <input name="requirement" type="hidden" value={r.id} />
-              <Field htmlFor={`file-${r.id}`} label={`Archivo para ${r.requirement_key}`}>
-                <Input accept="application/pdf,image/png,image/jpeg" className={fileInput} disabled={pending || locked} id={`file-${r.id}`} name="file" required type="file" />
-              </Field>
-              <Button disabled={pending || locked} size="sm" type="submit" variant="outline">Cargar o reemplazar antecedente</Button>
-              {note(r.id)}
-            </form>
+        <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+          <h2 className="text-2xl">4. Enviar a revisión</h2>
+          {missing.length ? (
+            <Alert title="Antes de enviar" tone="warning">
+              <ul className="list-disc space-y-1 pl-4">{missing.map((item) => <li key={item}>{item}</li>)}</ul>
+            </Alert>
+          ) : null}
+          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
+          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="publication" required /><span className="text-sm">Autorizo que {brand.name} publique, si mi postulación es aprobada, los campos profesionales indicados en la <TextLink className="underline" href="/privacidad">Política de privacidad</TextLink>.</span></CheckboxRow>
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={pending || locked || !canSend || missing.length > 0} loading={pending} type="submit">Enviar a revisión</Button>
+            <Button disabled={pending || locked} onClick={() => { const draft = readDraft("submit"); if (draft) void execute("submit", () => saveProfessionalDraft(draft, a.revision, crypto.randomUUID())); }} type="button" variant="outline">Guardar y seguir después</Button>
           </div>
-        )) : <Alert tone="info">Administración aún no ha configurado criterios para este rubro. Puedes guardar el borrador.</Alert>}
-        {a.documents.length ? (
-          <ul className="space-y-3">
-            {a.documents.map((d) => (
-              <li className="rounded-lg border border-border p-4 text-sm" key={d.id}>
-                <p>{documentTypeLabel(d.document_type)} · {d.current_document ? "Vigente" : "Reemplazado"}</p>
-                <p>Inspección: {inspectionStateLabel(d.inspection_status)} · Revisión: {documentReviewLabel(d.status)}</p>
-                {d.review_reason ? <p>{d.review_reason}</p> : null}
-                {d.inspection_status === "clean" && d.current_document ? <a className="inline-flex min-h-11 items-center text-primary underline" href={`/api/technician-documents/${d.id}`}>Descargar documento</a> : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
-
-      <form className="space-y-4 rounded-lg border border-border bg-card p-5" onSubmit={(e) => {
-        e.preventDefault();
-        const declarations = new FormData(e.currentTarget);
-        const consent = declarations.get("consent") === "on", publication = declarations.get("publication") === "on";
-        if (!draftRef.current!.reportValidity()) return;
-        const draft = readDraft("submit");
-        if (draft) void execute("submit", () => submitProfessionalApplication(draft, a.revision, consent, publication, crypto.randomUUID(), crypto.randomUUID()));
-      }}>
-        <h2 className="text-2xl">Enviar a revisión</h2>
-        {missing.length ? (
-          <Alert title="Antes de enviar" tone="warning">
-            <ul className="list-disc space-y-1 pl-4">{missing.map((item) => <li key={item}>{item}</li>)}</ul>
-          </Alert>
-        ) : null}
-        <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
-        <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="publication" required /><span className="text-sm">Autorizo que {brand.name} publique, si mi postulación es aprobada, los campos profesionales indicados en la <TextLink className="underline" href="/privacidad">Política de privacidad</TextLink>.</span></CheckboxRow>
-        <Button disabled={pending || locked || !canSend || missing.length > 0} loading={pending} type="submit">Enviar postulación</Button>
-        <p className="text-sm text-muted-foreground">Al enviar también se guardan los cambios del formulario.</p>
-        {note("submit")}
+          <p className="text-sm text-muted-foreground">Al enviar también se guardan los cambios del formulario.</p>
+          {note("submit")}
+        </section>
       </form>
 
       <section className="rounded-lg border border-border bg-card p-5">

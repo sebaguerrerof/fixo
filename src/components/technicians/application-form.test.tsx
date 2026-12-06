@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { byText, check, deferred, field, flush, mount, setValue, submit } from "@/test/form-helpers";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-const actions = vi.hoisted(() => ({ saveProfessionalDraft: vi.fn(), submitProfessionalApplication: vi.fn(), uploadProfessionalDocument: vi.fn() }));
+const actions = vi.hoisted(() => ({ saveProfessionalDraft: vi.fn(), submitProfessionalApplication: vi.fn(), uploadProfessionalDocument: vi.fn(), uploadProfilePhoto: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/app/tecnico/postulacion/actions", () => actions);
 
@@ -29,14 +29,19 @@ let view: ReturnType<typeof mount> | null = null;
 beforeEach(() => { Object.values(actions).forEach((mock) => mock.mockReset()); router.refresh.mockReset(); });
 afterEach(() => { view?.unmount(); view = null; });
 
-const draftForm = () => view!.container.querySelectorAll("form")[0] as HTMLFormElement;
-const reviewForm = () => [...view!.container.querySelectorAll("form")].find((form) => form.textContent?.includes("Enviar a revisión")) as HTMLFormElement;
+const form = () => view!.container.querySelector("form") as HTMLFormElement;
+const saveButton = () => byText<HTMLButtonElement>(form(), "button", "Guardar y seguir después");
+const sendButton = () => byText<HTMLButtonElement>(form(), "button[type=submit]", "Enviar a revisión");
+const save = async () => { saveButton().click(); await flush(); };
+/** Chooses a file the way a person does: the input receives it and fires "change". */
+const choose = async (input: HTMLInputElement, file: File) => { Object.defineProperty(input, "files", { configurable: true, value: [file] }); input.dispatchEvent(new Event("change", { bubbles: true })); await flush(); };
+const pdf = (size = 1000) => { const file = new File(["%PDF-1.4"], "carnet.pdf", { type: "application/pdf" }); Object.defineProperty(file, "size", { value: size }); return file; };
 
 describe("ProfessionalApplicationForm: saving the draft", () => {
   it("sends the declared data parsed and typed (lists split on commas, numbers as numbers), the revision and a generated operation id", async () => {
     actions.saveProfessionalDraft.mockResolvedValue({ ok: false, message: "Sin cambios" });
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
-    submit(draftForm()); await flush();
+    await save();
     expect(actions.saveProfessionalDraft).toHaveBeenCalledTimes(1);
     const [data, revision, operationId] = actions.saveProfessionalDraft.mock.calls[0];
     expect(data).toEqual({ city: "Providencia", headline: "Electricista certificada", bio: BIO, coverage: ["Providencia", "Ñuñoa"], categories: ["electricidad"], primaryCategory: "electricidad", specialties: ["Tableros", "Cortocircuitos"], years: 9, price: 25000, availability: "Lunes a viernes", portfolio: ["https://ejemplo.cl/trabajo-1"] });
@@ -48,14 +53,14 @@ describe("ProfessionalApplicationForm: saving the draft", () => {
   it("an empty required field never reaches the action (HTML validation), and so does a missing primary category", async () => {
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
     setValue(field(view.container, "Comuna base") as HTMLSelectElement, "");
-    submit(draftForm()); await flush();
+    await save();
     expect(actions.saveProfessionalDraft).not.toHaveBeenCalled();
   });
 
   it("a portfolio link that is not HTTPS is refused by the schema with its message and the action is not called", async () => {
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
     setValue(field(view.container, /Portafolio/) as HTMLTextAreaElement, "http://inseguro.cl/a");
-    submit(draftForm()); await flush();
+    await save();
     expect(actions.saveProfessionalDraft).not.toHaveBeenCalled();
     expect(view.container.querySelector("div[aria-live=polite][role=status]")!.textContent).toMatch(/HTTPS|URL|inválid/i);
   });
@@ -64,22 +69,24 @@ describe("ProfessionalApplicationForm: saving the draft", () => {
     const pending = deferred<{ ok: boolean; message: string }>();
     actions.saveProfessionalDraft.mockReturnValue(pending.promise);
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
-    submit(draftForm()); await flush();
-    expect(draftForm().querySelector("fieldset")!.disabled).toBe(true);
-    expect(byText<HTMLButtonElement>(draftForm(), "button[type=submit]", "Guardar borrador").getAttribute("aria-busy")).toBe("true");
+    await save();
+    expect(form().querySelector("fieldset")!.disabled).toBe(true);
+    expect(saveButton().disabled).toBe(true);
     pending.resolve({ ok: true, message: "Borrador guardado" }); await flush();
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("a suspended profile cannot edit, save or send anything (everything is disabled)", () => {
     view = mount(<ProfessionalApplicationForm application={application({}, "suspended")} categories={categories} requirements={requirements} />);
-    expect(draftForm().querySelector("fieldset")!.disabled).toBe(true);
-    expect(byText<HTMLButtonElement>(reviewForm(), "button[type=submit]", /Enviar postulación/).disabled).toBe(true);
+    expect(form().querySelector("fieldset")!.disabled).toBe(true);
+    expect(sendButton().disabled).toBe(true);
+    expect(saveButton().disabled).toBe(true);
+    for (const input of view.container.querySelectorAll<HTMLInputElement>("input[type=file]")) expect(input.disabled).toBe(true);
   });
 
   it("every field keeps the name the server action and the schema expect", () => {
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
-    const names = [...draftForm().querySelectorAll("[name]")].map((node) => node.getAttribute("name"));
+    const names = [...form().querySelectorAll("[name]")].map((node) => node.getAttribute("name"));
     for (const name of ["city", "headline", "coverageAreas", "otherTrade", "otherText", "bio", "categories", "primaryCategory", "years", "price", "availability", "portfolio"]) expect(names, name).toContain(name);
   });
 });
@@ -87,40 +94,40 @@ describe("ProfessionalApplicationForm: saving the draft", () => {
 describe("ProfessionalApplicationForm: sending to review (consent)", () => {
   it("the declaration of truthfulness is required: without it nothing is sent", async () => {
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
-    submit(reviewForm()); await flush();
+    submit(form()); await flush();
     expect(actions.submitProfessionalApplication).not.toHaveBeenCalled();
   });
 
   it("with both declarations it sends the revision, consent, publication authorization and an operation id", async () => {
     actions.submitProfessionalApplication.mockResolvedValue({ ok: false, message: "Aún falta un documento" });
     view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded] })} categories={categories} requirements={requirements} />);
-    check(reviewForm().querySelector<HTMLInputElement>("input[name=consent]")!); check(reviewForm().querySelector<HTMLInputElement>("input[name=publication]")!); submit(reviewForm()); await flush();
+    check(form().querySelector<HTMLInputElement>("input[name=consent]")!); check(form().querySelector<HTMLInputElement>("input[name=publication]")!); submit(form()); await flush();
     expect(actions.submitProfessionalApplication).toHaveBeenCalledWith(expect.objectContaining({ bio: BIO, primaryCategory: "electricidad" }), 3, true, true, expect.stringMatching(UUID), expect.stringMatching(UUID));
     expect(view.container.querySelector("div[aria-live=polite][role=status]")!.textContent).toContain("Aún falta un documento");
   });
 
   it("lists the missing mandatory document and keeps sending disabled until it is uploaded", () => {
-    const button = () => byText<HTMLButtonElement>(reviewForm(), "button[type=submit]", /Enviar postulación/);
+    const button = sendButton;
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
-    expect(reviewForm().textContent).toContain("Falta cargar: Documento de identidad vigente");
+    expect(form().textContent).toContain("Falta cargar: Documento de identidad vigente");
     expect(button().disabled).toBe(true);
     view.unmount();
     view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded] })} categories={categories} requirements={requirements} />);
-    expect(reviewForm().textContent).not.toContain("Antes de enviar");
+    expect(form().textContent).not.toContain("Antes de enviar");
     expect(button().disabled).toBe(false);
   });
 
   it("lists incomplete fields, updates while typing and shows the server message next to the button", async () => {
     actions.submitProfessionalApplication.mockResolvedValue({ ok: false, saved: true, message: "Guardamos tus datos, pero no pudimos enviar." });
     view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded], profile: { ...application().profile, bio: "" } })} categories={categories} requirements={requirements} />);
-    const button = () => byText<HTMLButtonElement>(reviewForm(), "button[type=submit]", /Enviar postulación/);
-    expect(reviewForm().textContent).toContain("Completa: Experiencia y servicios");
+    const button = sendButton;
+    expect(form().textContent).toContain("Completa: Experiencia y servicios");
     expect(button().disabled).toBe(true);
     setValue(field(view.container, "Experiencia y servicios") as HTMLTextAreaElement, BIO);
     expect(button().disabled).toBe(false);
-    check(reviewForm().querySelector<HTMLInputElement>("input[name=consent]")!); check(reviewForm().querySelector<HTMLInputElement>("input[name=publication]")!); submit(reviewForm()); await flush();
+    check(form().querySelector<HTMLInputElement>("input[name=consent]")!); check(form().querySelector<HTMLInputElement>("input[name=publication]")!); submit(form()); await flush();
     expect(actions.submitProfessionalApplication.mock.calls[0][0]).toEqual(expect.objectContaining({ bio: BIO }));
-    expect(reviewForm().textContent).toContain("Guardamos tus datos");
+    expect(form().textContent).toContain("Guardamos tus datos");
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -129,37 +136,73 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
     view = mount(<ProfessionalApplicationForm application={application({ specialties: [] })} categories={categories} requirements={requirements} />);
     expect(view.container.querySelector("input[name=otherText]")).toBeNull();
     check(view.container.querySelector<HTMLInputElement>("input[name=otherTrade]")!);
-    submit(draftForm()); await flush();
+    await save();
     expect(actions.saveProfessionalDraft).not.toHaveBeenCalled();
-    expect(draftForm().textContent).toContain("Escribe cuál es el otro trabajo");
+    expect(form().textContent).toContain("Escribe cuál es el otro trabajo");
     setValue(view.container.querySelector<HTMLInputElement>("input[name=otherText]")!, "Tapicería, Soldadura");
-    submit(draftForm()); await flush();
+    await save();
     expect(actions.saveProfessionalDraft.mock.calls[0][0].specialties).toEqual(["Tapicería", "Soldadura"]);
   });
 
   it("an application that is already approved or under review cannot be sent again", () => {
     for (const state of ["approved", "submitted"]) {
       view = mount(<ProfessionalApplicationForm application={application({ state })} categories={categories} requirements={requirements} />);
-      expect(byText<HTMLButtonElement>(reviewForm(), "button[type=submit]", /Enviar postulación/).disabled, state).toBe(true);
+      expect(sendButton().disabled, state).toBe(true);
       view.unmount(); view = null;
     }
   });
 });
 
-describe("ProfessionalApplicationForm: documents", () => {
-  it("each requirement gets its own upload form with the requirement id, a restricted file type and a labelled file input", () => {
+describe("ProfessionalApplicationForm: documents and photo (everything on one screen)", () => {
+  it("each requirement has a labelled file input with a restricted type, and there is no separate upload button", () => {
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
-    const upload = [...view.container.querySelectorAll("form")].find((form) => form.querySelector("input[type=file]"))!;
-    expect(upload.querySelector<HTMLInputElement>("input[name=requirement]")!.value).toBe(ID(3));
-    const file = upload.querySelector<HTMLInputElement>("input[type=file]")!;
+    expect(view.container.querySelectorAll("form")).toHaveLength(1);
+    const file = view.container.querySelector<HTMLInputElement>(`input[type=file][id$="${ID(3)}"]`)!;
     expect(file.getAttribute("accept")).toBe("application/pdf,image/png,image/jpeg");
-    expect(file.required).toBe(true);
-    expect(file.labels![0].textContent).toContain("antecedente-identidad");
+    expect(file.labels![0].textContent).toContain("Subir archivo");
+    expect(view.container.textContent).not.toContain("Cargar o reemplazar antecedente");
   });
 
-  it("without requirements it says so instead of showing an empty list", () => {
+  it("choosing a file uploads it right away with the requirement id, and the page refreshes", async () => {
+    actions.uploadProfessionalDocument.mockResolvedValue({ ok: true, message: "Documento recibido" });
+    view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
+    await choose(view.container.querySelector<HTMLInputElement>(`input[type=file][id$="${ID(3)}"]`)!, pdf());
+    expect(actions.uploadProfessionalDocument).toHaveBeenCalledTimes(1);
+    const body = actions.uploadProfessionalDocument.mock.calls[0][0] as FormData;
+    expect(body.get("requirement")).toBe(ID(3));
+    expect((body.get("file") as File).name).toBe("carnet.pdf");
+    expect(view.container.textContent).toContain("Documento recibido");
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("a file over 4 MB is explained and never sent", async () => {
+    view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
+    await choose(view.container.querySelector<HTMLInputElement>(`input[type=file][id$="${ID(3)}"]`)!, pdf(5_000_000));
+    expect(actions.uploadProfessionalDocument).not.toHaveBeenCalled();
+    expect(view.container.textContent).toContain("pesa más de 4 MB");
+  });
+
+  it("the profile photo is optional: sending is not blocked without it, and choosing one uploads it", async () => {
+    actions.uploadProfilePhoto.mockResolvedValue({ ok: true, message: "Foto recibida" });
+    view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded] })} categories={categories} requirements={requirements} />);
+    expect(view.container.textContent).toContain("(opcional)");
+    expect(sendButton().disabled).toBe(false);
+    const photo = view.container.querySelector<HTMLInputElement>("input[type=file][accept='image/png,image/jpeg']")!;
+    await choose(photo, new File(["x"], "yo.png", { type: "image/png" }));
+    expect(actions.uploadProfilePhoto).toHaveBeenCalledTimes(1);
+    expect(view.container.textContent).toContain("Foto recibida");
+  });
+
+  it("shows the state of the photo already sent", () => {
+    const photoDocument = { ...uploaded, id: ID(9), requirement_id: null, document_type: "profile_photo", inspection_status: "clean", status: "pending" };
+    view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded, photoDocument] })} categories={categories} requirements={requirements} />);
+    expect(view.container.textContent).toContain("Foto recibida · Inspección: Inspeccionado · Revisión: Pendiente");
+    expect(view.container.querySelector("img")!.getAttribute("src")).toBe(`/api/technician-documents/${ID(9)}?vista=1`);
+  });
+
+  it("without requirements it says so and offers no document upload (only the optional photo)", () => {
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={[]} />);
-    expect(view.container.textContent).toContain("Administración aún no ha configurado criterios");
-    expect(view.container.querySelector("input[type=file]")).toBeNull();
+    expect(view.container.textContent).toContain("Todavía no hay documentos configurados");
+    expect(view.container.querySelectorAll("input[type=file]")).toHaveLength(1);
   });
 });

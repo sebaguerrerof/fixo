@@ -3,7 +3,7 @@ export function applicationStateLabel(state:string):string {
  return ({draft:"Borrador",submitted:"Enviada a revisión",needs_information:"Requiere antecedentes",approved:"Aprobada",rejected:"Rechazada",suspended:"Suspendida"} as Record<string,string>)[state]??"Estado por confirmar";
 }
 export function documentTypeLabel(type:string):string {
- return ({identity:"Identidad",certificate:"Certificado",license:"Licencia",other:"Otro"} as Record<string,string>)[type]??"Documento";
+ return ({identity:"Identidad",certificate:"Certificado",license:"Licencia",other:"Otro",profile_photo:"Foto de perfil"} as Record<string,string>)[type]??"Documento";
 }
 export function inspectionStateLabel(state:string):string {
  return ({quarantined:"En cuarentena",clean:"Inspeccionado",unsafe:"Contenido rechazado",error:"Inspección no disponible"} as Record<string,string>)[state]??"Pendiente";

@@ -112,7 +112,8 @@ describe("Technician application registration", () => {
 
   it("says that the application stays pending until an administrative review", () => {
     view = mount(<TechnicianSignUpForm categories={categories} />);
-    expect(view.container.textContent).toContain("se publicará solo tras una revisión administrativa");
+    expect(view.container.textContent).toContain("Tu perfil se publica solo después de una revisión");
+    expect(view.container.textContent).toContain("una sola pantalla");
   });
 });
 

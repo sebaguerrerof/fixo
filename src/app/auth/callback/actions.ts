@@ -27,7 +27,7 @@ export async function confirmAuthLink(form: FormData): Promise<void> {
     else if (type === "invite" && access.invitation_pending || type === "recovery" && (access.allowed || access.invitation_pending)) {
       await issuePasswordFlow(result.data.session, access.invitation_pending ? "invite" : "recovery");
       destination = "/auth/update-password";
-    } else if (access.allowed && type !== "invite" && type !== "recovery") destination = dashboardForRole(access.role);
+    } else if (access.allowed && type !== "invite" && type !== "recovery") destination = access.role === "technician" ? "/tecnico/perfil" : dashboardForRole(access.role);
     else { await client.auth.signOut({ scope: "local" }); }
   } catch { /* Controlled invalid/expired/reused link. Never log token/code. */ }
   redirect(destination);
