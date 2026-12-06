@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlainImage } from "@/components/shared/plain-image";
 
 import { LogoMark } from "@/components/shared/logo";
 import { brand } from "@/design-system/brand";
@@ -51,7 +52,7 @@ export function CredentialCard({ technician, variant = "card", animateStamp = fa
       </div>
       <div className={cn("p-4", page ? "sm:p-6" : "sm:p-5")}>
         <div className="flex gap-4">
-          <div aria-hidden="true" className={cn("flex shrink-0 items-center justify-center border-2 border-foreground bg-muted font-display font-bold", page ? "size-24 text-4xl" : "size-20 text-3xl")}>{initials(technician.displayName)}</div>
+          <div aria-hidden="true" className={cn("flex shrink-0 items-center justify-center border-2 border-foreground bg-muted font-display font-bold", page ? "size-24 text-4xl" : "size-20 text-3xl")}>{technician.avatarUrl?.startsWith("/api/technician-photos/") ? <PlainImage alt="" className="size-full object-cover" height={page ? 96 : 80} src={technician.avatarUrl} width={page ? 96 : 80} /> : initials(technician.displayName)}</div>
           <div className="min-w-0">
             {page
               ? <h1 className="text-balance text-3xl leading-tight sm:text-4xl">{technician.displayName}</h1>

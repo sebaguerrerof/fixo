@@ -25,6 +25,17 @@ export async function submitProfessionalApplication(raw:unknown,revision:number,
  catch{if(saved){refresh();return{ok:false,saved,message:"Guardamos tus datos, pero no pudimos enviar. Carga los documentos obligatorios del rubro principal y completa la presentación, la experiencia, la disponibilidad y las comunas."};}
  return{ok:false,saved,message:"No pudimos guardar ni enviar. Revisa los datos, confirma el consentimiento y la autorización de publicación y actualiza la página si cambió la versión."};}
 }
+export async function uploadProfilePhoto(data:FormData):Promise<ProfessionalActionResult>{
+ try{const actor=await requireServerRole(["technician"]);const file=data.get("file");
+ if(!(file instanceof File)||file.size<1||file.size>5242880)throw new Error("Tamaño inválido");
+ const bytes=Buffer.from(await file.arrayBuffer());const mime=await inspectContent(bytes);
+ if(mime!==file.type||(mime!=="image/png"&&mime!=="image/jpeg"))throw new Error("Contenido discordante");
+ const id=randomUUID(),path=actor.id+"/"+id+"."+(mime==="image/png"?"png":"jpg");
+ const client=await getSupabaseServerClient();const uploaded=await client.storage.from("technician-documents").upload(path,bytes,{contentType:mime,cacheControl:"0",upsert:false});if(uploaded.error)throw uploaded.error;
+ const recorded=await client.rpc("register_profile_photo",{document_id:id,object_path:path});if(recorded.error)throw new Error("Foto recibida sin confirmar metadatos.");
+ refresh();return{ok:true,message:"Foto recibida. El equipo la revisará antes de que pueda mostrarse en tu perfil."};}
+ catch{return{ok:false,message:"No se confirmó la carga. Usa una foto PNG o JPEG válida de hasta 4 MB."};}
+}
 export async function uploadProfessionalDocument(data:FormData):Promise<ProfessionalActionResult>{
  try{const actor=await requireServerRole(["technician"]);const requirement=z.uuid().parse(data.get("requirement"));const replaces=data.get("replaces")?z.uuid().parse(data.get("replaces")):null;const file=data.get("file");
  if(!(file instanceof File)||file.size<1||file.size>10485760)throw new Error("Tamaño inválido");

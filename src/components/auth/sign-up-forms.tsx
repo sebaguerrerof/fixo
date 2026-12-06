@@ -71,13 +71,13 @@ function RegistrationForm({ technician = false, categories = [] }: { technician?
         <>
           <CoverageFields errors={{ city: errors.city, coverageAreas: errors.coverageAreas }} idPrefix="registro" />
           <fieldset className="rounded-2xl border border-border p-4">
-            <legend className="px-2 text-sm font-semibold">Especialidades</legend>
+            <legend className="px-2 text-sm font-semibold">Rubros de trabajo</legend>
             <div className="grid gap-x-4 sm:grid-cols-2">
               {categories.map((category) => <CheckboxRow key={category.id}><Checkbox name="categoryIds" value={category.id} />{category.name}</CheckboxRow>)}
             </div>
             {errors.categoryIds ? <p className="mt-2 text-sm text-destructive-soft-foreground" role="alert">{errors.categoryIds}</p> : null}
           </fieldset>
-          <p className="text-sm leading-6 text-muted-foreground">Tu postulación quedará pendiente. Después de confirmar tu correo podrás completar tu perfil; se publicará solo tras una revisión administrativa.</p>
+          <p className="text-sm leading-6 text-muted-foreground">Siguiente paso: confirma tu correo. Te llevaremos directo a una sola pantalla para subir tu cédula, tu foto y contarnos de tu trabajo. Tu perfil se publica solo después de una revisión.</p>
         </>
       ) : null}
       <ConsentFields errors={errors} technician={technician} />

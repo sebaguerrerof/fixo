@@ -572,3 +572,21 @@ Pendiente / riesgos:
 - Manual: aviso de 30 días y cierre de cuentas inactivas (la herramienta solo lista), eliminación de cuentas a pedido, reaplicar eliminaciones tras restaurar (no hay registro de eliminaciones).
 - No se registra el retiro de la autorización; se gestiona por correo y retiro de la publicación.
 - Verificar que privacidad@ y soporte@ reciben correo y se revisan a diario (plazo de 2 días hábiles).
+
+## 2026-12-03 — Textos legales publicados
+
+PR #31 fusionado (533bb0d). Respaldo previo en el computador del propietario (2026-12-03_1640, sumas verificadas; restauración no probada esta vez). Migración 20261204090000 aplicada en producción y web desplegada. Prueba de humo: cinco páginas legales y rutas principales 200; /terminos redirige (meta refresh por el streaming, no HTTP 308); registro muestra las dos casillas. Sin probar en producción: registro nuevo con evidencia y envío de postulación con autorización.
+
+## 2026-12-06 — Postulación de técnico en una sola pantalla y foto de perfil (sin publicar)
+
+Pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md (Sprint 06). Decisiones del propietario: foto opcional; las fotos no se muestran en público hasta que el abogado apruebe el texto; se mantiene la confirmación del correo.
+
+Hecho:
+- Tras confirmar el correo, el técnico llega a /tecnico/perfil: documentos (se suben al elegir el archivo), foto opcional, datos de trabajo y un solo botón "Enviar a revisión". Fotos grandes se reducen en el navegador (límite de 4 MB por la plataforma).
+- Migración 20261206090000: rubro principal desde el registro (antes había que guardar para ver requisitos), tipo de documento profile_photo, register_profile_photo, columna includes_photo en private.legal_documents, funciones y política de lectura anónima solo para fotos públicas.
+- Foto pública solo si: perfil público, foto vigente aprobada e inspeccionada, y autorización "publicacion" de una versión con includes_photo. Hoy ninguna versión la cubre, por lo que ninguna foto se muestra.
+- Ruta /api/technician-photos/[slug]; el directorio y la tarjeta usan la foto cuando existe.
+
+Validación local: 732 pruebas, pgTAP 325, repetición de migraciones con Postgres embebido (77), lint, tsc y build. No probado en navegador ni en producción.
+
+Pendiente: texto propuesto para el abogado en legales/foto-perfil-propuesta.md (fuera del repositorio). Al publicar la versión nueva: migración con la autorización includes_photo=true y forma de que los técnicos ya aprobados la acepten. Aplicar la migración en producción antes de desplegar la web.
