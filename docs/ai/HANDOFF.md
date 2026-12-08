@@ -636,4 +636,6 @@ Hecho (fase E, migración 20261209100000): public.admin_marketplace_metrics(7|30
 
 Validación local: 803 pruebas, pgTAP 407 (13 archivos, reset completo), lint, tsc y build. No probado en navegador.
 
-Pendiente: autorización para push/PR/merge, migraciones 20261209090000 y 20261209100000 en producción y deploy. Los avisos de la fase D miran solo los 20 elementos más recientes.
+Producción C/D/E (autorizado: "Si autorizo"): PR #36 fusionado (4bdce7f) con CI verde. Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-08_1812 (sumas en SHA256SUMS). Migraciones 20261209090000 y 20261209100000 aplicadas tras dry-run que mostró solo esas dos. Deploy dpl_2EY1oSJVAys7YBCJFmLWJ1XD9Pdh verificado y promovido; en www las páginas públicas responden 200 sin data-dgst, el perfil muestra "Calificaciones de clientes" y /admin/metricas, /cliente y /tecnico redirigen a login sin sesión.
+
+Pendiente: el superadmin abre el interruptor de pagos Sandbox en /admin/configuracion; luego recorrido completo en navegador con cuentas de prueba (cotización dirigida, propuesta, pago Flow de prueba, fecha, término, calificación, /admin/metricas). Flow Sandbox recibe el correo real del pagador. Los avisos de la fase D miran solo los 20 elementos más recientes.
