@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ServiceRequestRejectedError } from "@/repositories/contracts/service-request-repository";
 import { submitServiceRequest } from "./actions";
 
 const mocks = vi.hoisted(() => ({user:vi.fn(),create:vi.fn(),updateStatus:vi.fn()}));
@@ -27,5 +28,12 @@ describe("service request submission",()=>{
     const result=await submitServiceRequest(input);
     expect(result.ok).toBe(false);
     expect(result.message).not.toContain("SQL");
+  });
+  it("sends a directed request and shows the database reason when the technician cannot be asked",async()=>{
+    vi.stubEnv("NEXT_PUBLIC_DEMO_MODE","false");
+    mocks.user.mockResolvedValue({id:"customer",role:"customer"});
+    mocks.create.mockRejectedValue(new ServiceRequestRejectedError("El técnico no atiende ese rubro o esa comuna"));
+    expect(await submitServiceRequest({...input,technicianSlug:"ana-perez"})).toEqual({ok:false,message:"El técnico no atiende ese rubro o esa comuna"});
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({technicianSlug:"ana-perez"}));
   });
 });

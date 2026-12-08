@@ -1,7 +1,7 @@
 import type { ServiceRequest } from "@/domain/entities/service-request";
 import type { ServiceRequestStatus } from "@/domain/enums/service-request-status";
 import { getSupabaseServerClient } from "@/integrations/supabase/server-client";
-import type { CreateServiceRequestInput, ServiceRequestRepository } from "@/repositories/contracts/service-request-repository";
+import { ServiceRequestRejectedError, type CreateServiceRequestInput, type ServiceRequestRepository } from "@/repositories/contracts/service-request-repository";
 import { asRecord, asRecords, asString, asNumber, throwIfSupabaseError } from "./supabase-helpers";
 
 export function mapRequest(value: unknown): ServiceRequest {
@@ -32,11 +32,16 @@ export class SupabaseServiceRequestRepository implements ServiceRequestRepositor
   async create(input: CreateServiceRequestInput): Promise<ServiceRequest> {
     const client = await getSupabaseServerClient();
     if (input.priority !== "standard") throw new Error("Solo se admiten solicitudes normales.");
-    const { data, error } = await client.rpc("marketplace_create_request", { operation_id: input.operationId, payload: {
+    const payload = {
       title: input.title, categoryId: input.categoryId, description: input.description, locationLabel: input.locationLabel,
       scheduledFor: input.scheduledFor, address: input.address ?? "", reference: input.reference ?? "",
       preferredSlot: input.preferredSlot ?? "", complementaryInfo: input.complementaryInfo ?? "",
-    } });
+    };
+    const { data, error } = input.technicianSlug
+      ? await client.rpc("marketplace_create_directed_request", { operation_id: input.operationId, payload, technician_slug: input.technicianSlug })
+      : await client.rpc("marketplace_create_request", { operation_id: input.operationId, payload });
+    // Messages of a refused directed request are written for the customer (technician unavailable, outside its trade or commune).
+    if (error && input.technicianSlug && error.code === "22023") throw new ServiceRequestRejectedError(error.message);
     throwIfSupabaseError(error, "No pudimos registrar tu solicitud"); return mapRequest(data);
   }
   async cancel(id: string, revision: number): Promise<ServiceRequest> {

@@ -34,6 +34,8 @@ export const accountChangeSchema = z.object({
 
 /** Fixed same-origin destinations. Reject protocol-relative paths and encoded separators. */
 export function safeContinuation(value: string | null | undefined, fallback: string): string {
+  // The only query allowed: back to a directed quote request, with a constrained technician slug.
+  if (value && /^\/solicitar\?tecnico=[a-z0-9-]{3,80}$/.test(value)) return value;
   if (!value || !/^\/(cliente|tecnico|admin|perfil|solicitar|urgencia)(\/[^?#\\%]*)?$/.test(value)) return fallback;
   return value;
 }
