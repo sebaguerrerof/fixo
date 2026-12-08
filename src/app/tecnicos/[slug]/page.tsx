@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { CredentialCard } from "@/components/technicians/credential-card";
 import { brand } from "@/design-system/brand";
@@ -13,6 +12,8 @@ import { formatClp } from "@/lib/utils";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
 import { hiringStatusText } from "@/components/shared/hiring-status";
 import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
+import { loadTechnicianReviews } from "@/services/reviews/review-service";
+import { TechnicianReviews } from "@/components/technicians/technician-reviews";
 
 type TechnicianPageParams = Promise<{ readonly slug: string }>;
 
@@ -22,7 +23,8 @@ export async function generateMetadata({ params }: { readonly params: Technician
 }
 
 export default async function TechnicianProfilePage({ params }: { readonly params: TechnicianPageParams }) {
-  const [technician, settings] = await Promise.all([new TechnicianDirectoryService().getPublicProfile((await params).slug), loadMarketplaceSettings()]);
+  const { slug } = await params;
+  const [technician, settings, reviews] = await Promise.all([new TechnicianDirectoryService().getPublicProfile(slug), loadMarketplaceSettings(), loadTechnicianReviews(slug)]);
   if (!technician || !["active", "verified"].includes(technician.status)) notFound();
   return (
     <>
@@ -53,7 +55,7 @@ export default async function TechnicianProfilePage({ params }: { readonly param
             </section>
           </div>
         </div>
-        <EmptyState description={`${brand.name} todavía no publica reseñas de clientes en los perfiles.`} title="Evaluaciones aún no disponibles" />
+        <TechnicianReviews rating={technician.metrics.rating} reviewCount={technician.metrics.reviewCount} reviews={reviews} />
       </main>
       <SiteFooter />
     </>
