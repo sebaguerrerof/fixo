@@ -621,3 +621,19 @@ Hecho (fase B, migración 20261208100000):
 Validación local: 783 pruebas, pgTAP 369 (09 y 10 nuevos), lint, tsc y build. No probado en navegador ni en producción.
 
 Pendiente: autorización para push/PR/merge, aplicar ambas migraciones en producción, deploy, FIXO_PAYMENTS_CREATION_ENABLED y FIXO_PAYMENTS_NOTIFICATIONS_ENABLED en Vercel y abrir el interruptor. Fases C (reseñas), D (avisos en la app) y E (/admin/metricas) por hacer. Flow Sandbox puede enviar correos a pagadores reales.
+
+## 2026-12-08/09 · Flujo del cliente: A y B en producción; fases C, D y E
+
+Pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md (Sprint 06).
+
+Producción (autorizado: "Si autorizo, hazlo"): PR #35 fusionado (2d433af). Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-08_1024 (sumas en SHA256SUMS). Migraciones 20261208090000 y 20261208100000 aplicadas tras dry-run. FIXO_PAYMENTS_CREATION_ENABLED y FIXO_PAYMENTS_NOTIFICATIONS_ENABLED = true en Vercel (FIXO_FLOW_MODE=sandbox). Deploy dpl_C1uB3HhWuVavHCXWh7EBbhLKSftS verificado sin data-dgst de error y promovido. El interruptor de pagos Sandbox queda para el superadmin en /admin/configuracion (requiere su sesión y motivo).
+
+Hecho (fase C, migración 20261209090000): private.job_reviews (una por trabajo completado, 1-5 estrellas, comentario opcional, inmutable; solo moderador/superadmin la oculta con motivo). technician_metrics (rating, review_count, completed_jobs) se recalcula desde las tablas fuente, también al completar trabajos. Formulario en el detalle del trabajo; lista pública en el perfil (solo primer nombre, lectura sin cookies, caché 60 s).
+
+Hecho (fase D, sin base): tarjeta "Pendientes" en /cliente y /tecnico (propuestas por revisar, pagos en modo prueba, fechas, términos por confirmar, invitaciones directas, trabajos por coordinar). Se calcula con la primera página de solicitudes y trabajos.
+
+Hecho (fase E, migración 20261209100000): public.admin_marketplace_metrics(7|30|90, rubro, excluir cuentas de prueba) solo para administración; /admin/metricas con embudo, tiempos (mediana/P90), salud y montos Sandbox marcados de prueba.
+
+Validación local: 803 pruebas, pgTAP 407 (13 archivos, reset completo), lint, tsc y build. No probado en navegador.
+
+Pendiente: autorización para push/PR/merge, migraciones 20261209090000 y 20261209100000 en producción y deploy. Los avisos de la fase D miran solo los 20 elementos más recientes.
