@@ -8,12 +8,14 @@ import { loadJobPayments } from "@/services/payments/payment-read-service";
 import { describeOrder } from "@/domain/payments/presentation";
 import { loadTechnicianPayments } from "@/services/payments/technician-payments-service";
 import { formatClp } from "@/lib/utils";
+import { SandboxNotice } from "@/components/payments/sandbox-notice";
 
 export default async function TechnicianPaymentsPage({ searchParams }: { readonly searchParams: Promise<{ page?: string }> }) {
   await requireServerRole(["technician"]);
   const q = await searchParams;
   const data = await loadTechnicianPayments(q.page, { listJobs: (page) => new JobOperationsService().list(page), loadPayments: loadJobPayments });
   return <TechnicianDashboardShell activeHref="/tecnico/pagos"><h1 className="mb-3 text-3xl font-bold">Pagos e importes asignados</h1>
+    <div className="mb-5"><SandboxNotice audience="technician" /></div>
     <p className="mb-7 text-muted-foreground">Entorno de prueba (Sandbox). Los importes son lo asignado a ti por cada trabajo; no son transferencias efectuadas ni saldo disponible para retiro. La liquidación sólo se calcula como simulación al cierre sin reclamos.</p>
     {data.status === "unavailable" ? <Card><CardContent className="space-y-3 p-6"><p className="font-semibold">Pagos no disponibles por ahora</p><p className="text-sm text-muted-foreground">No pudimos cargar tus trabajos. Esto no significa que no tengas pagos: no se asume ningún estado.</p><Link href={`/tecnico/pagos?page=${data.page}`} className="text-sm font-semibold text-primary underline">Reintentar</Link></CardContent></Card> : data.rows.length === 0 ? <EmptyState title="Aún no hay trabajos con pagos" description="Cuando adjudiquen una cotización, aquí verás el estado del pago y los importes asignados." /> :
       <><p className="mb-4 text-sm text-muted-foreground">{data.total} trabajos · página {data.page}.</p><div className="grid gap-4 lg:grid-cols-2">{data.rows.map(({ item, payments }) => <Card key={item.job.id}><CardContent className="space-y-3 p-5 break-words">

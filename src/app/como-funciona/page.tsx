@@ -4,6 +4,8 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { brand } from "@/design-system/brand";
+import { hiringStatusText } from "@/components/shared/hiring-status";
+import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
 
 export const metadata = { title: "Cómo funciona" };
 
@@ -13,7 +15,8 @@ const steps = [
   { title: "Postula como técnico", text: "Registra tus datos y espera la revisión del equipo antes de aparecer en el directorio." },
 ];
 
-export default function HowItWorksPage() {
+export default async function HowItWorksPage() {
+  const settings = await loadMarketplaceSettings();
   return (
     <>
       <SiteHeader />
@@ -44,7 +47,7 @@ export default function HowItWorksPage() {
           <div className="container grid gap-6 py-14 sm:py-16 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <h2 className="max-w-2xl text-balance text-4xl">Tú eliges cómo avanzar</h2>
-              <p className="mt-4 max-w-xl leading-7 text-inverse-muted">La contratación, los pagos y la atención de urgencias aún no están habilitados. Estamos incorporando profesionales para comenzar a operar.</p>
+              <p className="mt-4 max-w-xl leading-7 text-inverse-muted">{hiringStatusText(settings.paymentsSandboxOpen, "long")}</p>
             </div>
             <Link className={buttonVariants({ variant: "secondary", size: "lg" })} href="/tecnicos">Buscar un técnico</Link>
           </div>

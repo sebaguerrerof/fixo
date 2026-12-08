@@ -8,6 +8,7 @@ import { PaymentCheckoutButton } from "./payment-checkout-button";
 import { ExtraChargeResponse } from "./extra-charge-response";
 import { ExtraChargeProposalForm } from "./extra-charge-proposal-form";
 import { brand } from "@/design-system/brand";
+import { SandboxNotice } from "./sandbox-notice";
 
 type Role = "customer" | "technician" | "admin";
 interface Props { readonly jobId: string; readonly jobStatus: string; readonly role: Role; readonly snapshotPriceClp: number | null }
@@ -54,7 +55,8 @@ export async function JobPaymentsPanel({ jobId, jobStatus, role, snapshotPriceCl
   // UI hint only: the DB requires the assigned enabled professional, paid initial payment, a live job and fewer than 3 pending proposals.
   const canPropose = acceptsPayments && view.paymentState === "paid" && ["scheduled", "ready", "in_progress", "completion_reported"].includes(jobStatus) && view.extras.filter((x) => x.state === "proposed").length < 3;
   return <Card><CardHeader><CardTitle>Pagos (Sandbox)</CardTitle></CardHeader><CardContent className="space-y-4 break-words">
-    <p className="rounded-lg bg-muted p-3 text-sm">Entorno de prueba: no se realizan cobros reales. Sólo una verificación autenticada con el proveedor acredita un pago; volver desde el checkout no lo confirma.</p>
+    <SandboxNotice audience={role} />
+    <p className="text-sm text-muted-foreground">Sólo una verificación autenticada con el proveedor acredita un pago; volver desde el checkout no lo confirma.</p>
     {initial ? <Order order={initial} label="Pago inicial" role={role} jobId={jobId} canPay={canPay} />
       : <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold">Pago inicial</h3><p className="font-semibold text-warning-soft-foreground ">Pendiente de pago</p>
         {snapshotPriceClp !== null ? <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"><dt>{role === "technician" ? "Importe asignado al profesional (Q)" : "Importe del profesional (Q)"}</dt><dd className="text-right">{formatClp(snapshotPriceClp)}</dd>{preview && role !== "technician" ? <><dt>Comisión {brand.name} (F)</dt><dd className="text-right">{formatClp(preview.platformFeeClp)}</dd><dt className="font-semibold">Total cliente (T)</dt><dd className="text-right font-semibold">{formatClp(preview.customerTotalClp)}</dd></> : null}</dl> : null}

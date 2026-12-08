@@ -3,6 +3,7 @@
 import { isDemoModeEnabled } from "@/config/demo-mode";
 
 import { serviceRequestInputSchema, type ServiceRequestInput } from "@/domain/validation/service-request-input";
+import { ServiceRequestRejectedError } from "@/repositories/contracts/service-request-repository";
 import { getServiceRequestRepository } from "@/repositories/repository-factory";
 import { getServerAuthenticatedUser } from "@/services/auth/server-authentication-service";
 
@@ -34,6 +35,7 @@ export async function submitServiceRequest(input: ServiceRequestInput): Promise<
       locationLabel: parsed.data.locationLabel,
       priority: parsed.data.priority,
       scheduledFor: parsed.data.scheduledFor ? new Date(parsed.data.scheduledFor).toISOString() : null,
+      technicianSlug: parsed.data.technicianSlug,
     });
     // En este modo demo no existe un proceso de matching con demora real: la solicitud
     // queda disponible para cotizar de inmediato en lugar de quedar atascada en "submitted".
@@ -43,7 +45,8 @@ export async function submitServiceRequest(input: ServiceRequestInput): Promise<
       await repository.updateStatus(request.id, "receiving_quotes");
     }
     return { ok: true };
-  } catch {
+  } catch (error) {
+    if (error instanceof ServiceRequestRejectedError) return { ok: false, message: error.message };
     return { ok: false, message: "No pudimos confirmar el registro. Revisa tus solicitudes antes de volver a intentarlo." };
   }
 }

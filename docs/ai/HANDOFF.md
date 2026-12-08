@@ -605,3 +605,19 @@ Hecho:
 Validación local: 752 pruebas, lint, tsc y build; revisión visual de portada y de la página. Auditoría de UI (CI) pendiente.
 
 Pendiente: revisar en CI la auditoría de contraste/targets con la nueva paleta; el propietario decide si ajusta tonos.
+
+## 2026-12-08 · Flujo del cliente: pagos Sandbox abiertos y cotización dirigida (fases A y B)
+
+Pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md (Sprint 06). Definición y métricas en docs/product/FLUJO_CLIENTE.md. Decisiones: pagos Sandbox para todos los clientes con aviso «Modo prueba»; cotización dirigida exclusiva 24 h; medición con eventos propios + panel; avisos dentro de la app.
+
+Hecho (fase A, migración 20261208090000):
+- Interruptor de plataforma private.marketplace_settings (solo superadmin, motivo obligatorio, historial append-only). Abierto: cualquier cliente activo puede pagar en Sandbox y los trabajos creados entonces exigen ese pago antes de ejecutarse, sin ventana manual. La lista sintética y la ventana piloto siguen igual. Cerrarlo no detiene trabajos ya pagados.
+- /admin/configuracion: tarjeta para abrir/cerrar. Aviso «Modo prueba» para cliente, técnico y admin. Textos públicos (portada, perfil, cómo funciona, /solicitar) siguen al interruptor (lectura sin cookies, caché 60 s, si falla queda cerrado).
+
+Hecho (fase B, migración 20261208100000):
+- private.service_request_invitations y RPC marketplace_create_directed_request (solicitud + invitación en una transacción), decline_invitation, open_request, invitation, my_invitations; marketplace_eligible añade exclusividad; un trigger marca la invitación como respondida al enviar propuesta. Eventos request_directed, invitation_declined, request_opened.
+- Botón «Pedir cotización a este técnico» en el perfil → /solicitar?tecnico=slug (rubros del técnico; continuación de login permitida solo con slug acotado). Panel de invitación en el detalle del cliente con «Abrir a otros técnicos». Sección «Te pidieron cotización directamente» en /tecnico/oportunidades con rechazo y motivo.
+
+Validación local: 783 pruebas, pgTAP 369 (09 y 10 nuevos), lint, tsc y build. No probado en navegador ni en producción.
+
+Pendiente: autorización para push/PR/merge, aplicar ambas migraciones en producción, deploy, FIXO_PAYMENTS_CREATION_ENABLED y FIXO_PAYMENTS_NOTIFICATIONS_ENABLED en Vercel y abrir el interruptor. Fases C (reseñas), D (avisos en la app) y E (/admin/metricas) por hacer. Flow Sandbox puede enviar correos a pagadores reales.

@@ -22,9 +22,16 @@ interface CreateServiceRequestFormProps {
   readonly signedIn?: boolean;
   /** Starting values, e.g. from the service page the visitor came from. */
   readonly initial?: { readonly categoryId?: string; readonly locationLabel?: string };
+  /** Directed request: ask this technician first (from the profile). */
+  readonly technician?: DirectedTechnician;
 }
 
-export function CreateServiceRequestForm({ categories, signedIn = true, initial }: CreateServiceRequestFormProps) {
+export interface DirectedTechnician { readonly slug: string; readonly name: string; readonly categoryIds: readonly string[]; readonly coverageAreas: readonly string[] }
+
+export function CreateServiceRequestForm({ categories: allCategories, signedIn = true, initial, technician }: CreateServiceRequestFormProps) {
+  // A directed request can only be in one of the technician's trades.
+  const categories = technician ? allCategories.filter((category) => technician.categoryIds.includes(category.id)) : allCategories;
+  const loginUrl = technician ? `/login?continuar=${encodeURIComponent(`/solicitar?tecnico=${technician.slug}`)}` : LOGIN_URL;
   const uid = useId();
   const f = (name: string) => `${uid}-${name}`;
   const router = useRouter();
@@ -42,13 +49,14 @@ export function CreateServiceRequestForm({ categories, signedIn = true, initial 
     if (draft) { form.reset({ ...form.getValues(), ...draft }); setRestored(true); }
     if (initial?.categoryId && categories.some((category) => category.id === initial.categoryId)) form.setValue("categoryId", initial.categoryId);
     if (initial?.locationLabel) form.setValue("locationLabel", initial.locationLabel);
+    if (technician) { form.setValue("technicianSlug", technician.slug); if (categories.length === 1) form.setValue("categoryId", categories[0].id); }
     form.setValue("operationId", crypto.randomUUID());
   }, []);
 
   function continueToSignIn(input: ServiceRequestInput) {
     // Do not navigate away if the draft could not be kept: the form stays on screen and the visitor decides.
     if (!saveDraft(input)) { setDraftNotSaved(true); return; }
-    router.push(LOGIN_URL);
+    router.push(loginUrl);
   }
 
   async function onSubmit(input: ServiceRequestInput) {
@@ -61,13 +69,13 @@ export function CreateServiceRequestForm({ categories, signedIn = true, initial 
       setFeedback(result.message ?? "No pudimos registrar tu solicitud."); return;
     }
     clearDraft(); setRestored(false);
-    setFeedback("success"); form.reset(); form.setValue("operationId", crypto.randomUUID()); router.refresh();
+    setFeedback("success"); form.reset(); form.setValue("operationId", crypto.randomUUID()); if (technician) form.setValue("technicianSlug", technician.slug); router.refresh();
   }
 
   if (feedback === "success") {
     return (
       <Alert tone="success" title="Solicitud registrada">
-        Puedes seguirla desde tu panel y comparar las propuestas de técnicos habilitados.
+        {technician ? `${technician.name} la verá primero. Puedes seguirla desde tu panel; si no puede atenderte, podrás abrirla a otros técnicos.` : "Puedes seguirla desde tu panel y comparar las propuestas de técnicos habilitados."}
         <div className="mt-4 flex flex-wrap gap-3">
           <Button onClick={() => router.push("/cliente")}>Ver mis solicitudes</Button>
           <Button onClick={() => setFeedback(null)} type="button" variant="outline">Crear otra solicitud</Button>
@@ -80,6 +88,7 @@ export function CreateServiceRequestForm({ categories, signedIn = true, initial 
   return (
     <form className="space-y-5" noValidate onSubmit={form.handleSubmit(onSubmit)}>
       {!signedIn ? <Alert tone="info" title="Cuéntanos qué necesitas">Llena el formulario ahora. Para enviarlo te pediremos ingresar o crear una cuenta, y lo que escribiste (sin dirección ni referencias) quedará guardado en este dispositivo para que no lo repitas.</Alert> : null}
+      {technician ? <Alert tone="info" title={`Le pediremos cotización primero a ${technician.name}`}>Solo este técnico verá tu solicitud durante 24 horas. Si no puede o no responde, podrás abrirla a otros técnicos del rubro con un clic.{technician.coverageAreas.length ? ` Atiende en: ${technician.coverageAreas.join(", ")}.` : ""}</Alert> : null}
       {restored ? <Alert tone="info" title="Recuperamos tu borrador">Lo guardamos en este dispositivo. Revísalo y completa lo que falte; la dirección y las referencias no se guardan, ingrésalas de nuevo si las necesitas.</Alert> : null}
       <Field error={errors.title?.message} htmlFor={f("title")} label="¿Qué necesitas resolver?">
         <Input aria-describedby={`${f("title")}-msg`} aria-invalid={invalid("title")} id={f("title")} {...form.register("title")} />
@@ -123,7 +132,7 @@ export function CreateServiceRequestForm({ categories, signedIn = true, initial 
       {draftNotSaved ? (
         <Alert title="No pudimos guardar tu borrador" tone="warning">
           Este navegador no permite guardar datos, así que si ingresas ahora tendrás que escribir la solicitud de nuevo. Puedes copiar tu texto antes de continuar.
-          <div className="mt-4"><Button onClick={() => router.push(LOGIN_URL)} size="sm" type="button" variant="outline">Ingresar de todos modos</Button></div>
+          <div className="mt-4"><Button onClick={() => router.push(loginUrl)} size="sm" type="button" variant="outline">Ingresar de todos modos</Button></div>
         </Alert>
       ) : null}
       {feedback ? <Alert tone="danger">{feedback}</Alert> : null}
