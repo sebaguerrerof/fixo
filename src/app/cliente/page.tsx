@@ -5,6 +5,11 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Pagination } from "@/components/shared/pagination";
+import { PendingActionsCard } from "@/components/shared/pending-actions-card";
+import { isDemoModeEnabled } from "@/config/demo-mode";
+import { customerPendingActions } from "@/domain/notices/pending-actions";
+import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
+import { JobOperationsService } from "@/services/jobs/job-operations-service";
 import { ResumeRequestBanner } from "@/components/service-requests/resume-request-banner";
 import { ServiceRequestCard } from "@/components/service-requests/service-request-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,14 +24,21 @@ export default async function CustomerDashboardPage({ searchParams }: { readonly
   const query = await searchParams;
   const page = Math.min(10000, Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1));
   const repository = getServiceRequestRepository();
-  const result = repository.listPageForCustomer ? await repository.listPageForCustomer(page) : { items: await repository.listForCustomer(user.id), total: 0 };
+  const [result, jobs, settings] = await Promise.all([
+    repository.listPageForCustomer ? repository.listPageForCustomer(page) : repository.listForCustomer(user.id).then((items) => ({ items, total: 0 })),
+    isDemoModeEnabled() ? Promise.resolve({ items: [] as const, total: 0 }) : new JobOperationsService().list(1).catch(() => ({ items: [] as const, total: 0 })),
+    loadMarketplaceSettings(),
+  ]);
+  // Notices come from the latest requests and jobs (first page of each).
+  const pending = customerPendingActions({ requests: page === 1 ? result.items : [], jobs: jobs.items.map((item) => item.job), paymentsSandboxOpen: settings.paymentsSandboxOpen });
   return (
     <DashboardShell activeHref="/cliente" navigation={customerNavigation} requiredRole="customer" roleLabel="Espacio cliente" userName={user.name}>
       <PageHeader
         actions={<Link className={buttonVariants()} href="/solicitar">Solicitar servicio</Link>}
-        description={`Hola, ${user.name.split(" ")[0]}. Compara propuestas y consulta tus adjudicaciones. Pagos y ejecución pendientes de habilitación.`}
+        description={`Hola, ${user.name.split(" ")[0]}. Compara propuestas y consulta tus adjudicaciones.${settings.paymentsSandboxOpen ? " Los pagos están en modo prueba: no se cobra dinero real." : " Pagos y ejecución pendientes de habilitación."}`}
         title="Mis solicitudes"
       />
+      <PendingActionsCard actions={pending} />
       <ResumeRequestBanner />
       <section className="mt-8" id="solicitudes">
         <h2 className="text-lg font-semibold">Solicitudes e historial</h2>
