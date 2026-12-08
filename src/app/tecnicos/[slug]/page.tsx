@@ -10,6 +10,8 @@ import { brand } from "@/design-system/brand";
 import { declaredTrades } from "@/domain/entities/technician";
 import { formatClp } from "@/lib/utils";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
+import { hiringStatusText } from "@/components/shared/hiring-status";
+import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
 
 type TechnicianPageParams = Promise<{ readonly slug: string }>;
 
@@ -19,7 +21,7 @@ export async function generateMetadata({ params }: { readonly params: Technician
 }
 
 export default async function TechnicianProfilePage({ params }: { readonly params: TechnicianPageParams }) {
-  const technician = await new TechnicianDirectoryService().getPublicProfile((await params).slug);
+  const [technician, settings] = await Promise.all([new TechnicianDirectoryService().getPublicProfile((await params).slug), loadMarketplaceSettings()]);
   if (!technician || !["active", "verified"].includes(technician.status)) notFound();
   return (
     <>
@@ -44,7 +46,7 @@ export default async function TechnicianProfilePage({ params }: { readonly param
             <section className="border-t border-border pt-6">
               <h2 className="text-2xl">Información del servicio</h2>
               <p className="mt-3">Valor referencial: <strong className="tabular">{technician.startingPriceClp > 0 ? formatClp(technician.startingPriceClp) : "A convenir"}</strong></p>
-              <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">El valor fue declarado por el técnico. La contratación y los pagos en {brand.name} aún no están habilitados.</p>
+              <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">El valor fue declarado por el técnico. {hiringStatusText(settings.paymentsSandboxOpen, "short")}</p>
             </section>
           </div>
         </div>

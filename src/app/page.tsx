@@ -11,6 +11,8 @@ import { TechnicianCard } from "@/components/technicians/technician-card";
 import { buttonVariants } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { brand } from "@/design-system/brand";
+import { hiringStatusText } from "@/components/shared/hiring-status";
+import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
 
 const steps = [
@@ -21,7 +23,7 @@ const steps = [
 
 export default async function HomePage() {
   const directory = new TechnicianDirectoryService();
-  const [categories, featuredTechnicians] = await Promise.all([directory.listCategories(), directory.getFeaturedTechnicians()]);
+  const [categories, featuredTechnicians, settings] = await Promise.all([directory.listCategories(), directory.getFeaturedTechnicians(), loadMarketplaceSettings()]);
 
   return (
     <>
@@ -38,8 +40,8 @@ export default async function HomePage() {
               </form>
             </div>
             <aside aria-label="Un perfil aprobado" className="animate-enter animate-enter-delay lg:pt-2">
-              <HeroCredential technician={featuredTechnicians[0] ?? null} />
-              {featuredTechnicians[0] ? <p className="mt-3 text-sm text-muted-foreground">La contratación y los pagos todavía no están habilitados.</p> : null}
+              <HeroCredential paymentsSandboxOpen={settings.paymentsSandboxOpen} technician={featuredTechnicians[0] ?? null} />
+              {featuredTechnicians[0] ? <p className="mt-3 text-sm text-muted-foreground">{hiringStatusText(settings.paymentsSandboxOpen, "short")}</p> : null}
             </aside>
           </div>
         </section>
