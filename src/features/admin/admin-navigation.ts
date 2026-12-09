@@ -4,6 +4,7 @@ export const adminNavigation = [
   { href: "/admin/trabajos", label: "Trabajos e incidencias" },
   { href: "/admin/metricas", label: "Métricas" },
   { href: "/admin/agente", label: "Agente" },
+  { href: "/admin/conversaciones", label: "Chat de clientes" },
   { href: "/admin/usuarios", label: "Usuarios" },
   { href: "/admin/usuarios/auditoria", label: "Auditoría de cuentas" },
   { href: "/perfil", label: "Mi cuenta" },
