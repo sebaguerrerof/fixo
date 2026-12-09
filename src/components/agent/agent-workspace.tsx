@@ -109,8 +109,8 @@ export function AgentWorkspace({ initialConversations, initialPolicies, chatEnab
   }
 
   return (
-    <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_400px]">
-      <section aria-label="Conversación con el agente creador" className="grid min-h-[36rem] overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:h-[calc(100dvh-13rem)] md:grid-cols-[210px_minmax(0,1fr)]">
+    <div className="space-y-8">
+      <section aria-label="Conversación con el agente creador" className="grid min-h-[36rem] overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:h-[calc(100dvh-11rem)] md:min-h-[40rem] md:grid-cols-[210px_minmax(0,1fr)]">
         <nav aria-label="Conversaciones" className="flex min-h-0 flex-col gap-1 border-b border-border bg-muted/40 p-3 md:border-b-0 md:border-r">
           <Button className="mb-2 justify-start" disabled={busy !== null} onClick={() => void openConversation(null)} size="sm" type="button" variant="outline"><MessageSquarePlus aria-hidden="true" className="size-4" />Nueva conversación</Button>
           <div className="flex max-h-40 min-h-0 flex-col gap-1 overflow-y-auto md:max-h-none md:flex-1">
@@ -170,8 +170,8 @@ export function AgentWorkspace({ initialConversations, initialPolicies, chatEnab
             <button aria-pressed={filter === value} className={cn("press flex-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors duration-fast", filter === value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")} key={value} onClick={() => setFilter(value)} type="button">{label} ({counts[value]})</button>
           ))}
         </div>
-        <div className="space-y-3 2xl:max-h-[calc(100dvh-17rem)] 2xl:overflow-y-auto 2xl:pr-1">
-          {visible.length === 0 ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No hay políticas en este estado.</p> : null}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visible.length === 0 ? <p className="rounded-xl md:col-span-2 xl:col-span-3 border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No hay políticas en este estado.</p> : null}
           {visible.map((policy) => <PolicyCard fresh={fresh.has(policy.id)} key={`${policy.id}-${policy.revision}`} onChange={upsertPolicy} policy={policy} />)}
         </div>
       </section>
