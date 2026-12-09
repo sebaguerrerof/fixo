@@ -1,8 +1,14 @@
+import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 
-/** Inline **bold** and `code`. Builds React nodes (never HTML strings), so model output cannot inject markup. */
+/** Internal links only: «[text](/path)». A path must start with a single «/», so no external or protocol-relative URL is ever rendered as a link. */
+const internalLink = /^\[([^\]\n]+)\]\((\/(?!\/)[^)\s]*)\)$/;
+
+/** Inline **bold**, `code` and internal links. Builds React nodes (never HTML strings), so model output cannot inject markup. */
 function inline(text: string, key: string): ReactNode[] {
-  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g).filter(Boolean).map((part, index) => {
+  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(\/[^)\s]*\))/g).filter(Boolean).map((part, index) => {
+    const link = internalLink.exec(part);
+    if (link) return <Link className="font-medium text-primary underline underline-offset-4 hover:no-underline" href={link[2] ?? "/"} key={`${key}-${index}`}>{link[1]}</Link>;
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={`${key}-${index}`}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return <code className="rounded bg-muted px-1 py-0.5 text-[0.85em]" key={`${key}-${index}`}>{part.slice(1, -1)}</code>;
     return <Fragment key={`${key}-${index}`}>{part}</Fragment>;

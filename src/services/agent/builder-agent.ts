@@ -7,6 +7,7 @@ import { BUILDER_SYSTEM_PROMPT } from "@/domain/agent/builder-prompt";
 import { brand } from "@/design-system/brand";
 import type { Category } from "@/domain/entities/category";
 import type { Technician } from "@/domain/entities/technician";
+import { streamModelCall, type StreamingModel } from "./stream-model-call";
 import { agentErrorMessage, AgentRepositoryError, type AgentRepository } from "./agent-repository";
 
 /** Events streamed to the admin chat (one JSON object per line). */
@@ -18,14 +19,11 @@ export type BuilderEvent =
   | { readonly type: "error"; readonly message: string }
   | { readonly type: "done" };
 
-/** The part of the SDK client the loop uses; tests replace it with a fake. */
-export interface BuilderModel {
-  stream(params: Anthropic.MessageStreamParams): { on(event: "text", listener: (delta: string) => void): unknown; finalMessage(): Promise<Anthropic.Message> };
-}
+export type BuilderModel = StreamingModel;
 
 export interface CatalogSource {
   listCategories(): Promise<readonly Category[]>;
-  search(filters: { readonly categoryId?: string; readonly verifiedOnly?: boolean; readonly sort?: "recommended" }): Promise<readonly Technician[]>;
+  search(filters: { readonly categoryId?: string; readonly city?: string; readonly verifiedOnly?: boolean; readonly sort?: "recommended" }): Promise<readonly Technician[]>;
 }
 
 export interface BuilderDeps {
@@ -125,42 +123,26 @@ export class PolicyBuilderAgent {
     let proposals = 0;
     let wroteText = false;
     for (let call = 0; call < MAX_MODEL_CALLS_PER_TURN; call++) {
-      // Holder object: values are set from SDK callbacks, which control-flow narrowing cannot see.
-      const settledWith: { message: Anthropic.Message | null; failure: unknown } = { message: null, failure: null };
-      try {
-        const stream = this.deps.model.stream({
-          model: this.deps.modelId,
-          max_tokens: MAX_OUTPUT_TOKENS,
-          // Stable prefix (tools + system) is cached; the top-level breakpoint also caches the growing conversation.
-          system: [{ type: "text", text: BUILDER_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-          cache_control: { type: "ephemeral" },
-          tools: BUILDER_TOOLS,
-          output_config: { effort: "medium" },
-          messages: history,
-        });
-        // Push-based SDK events are bridged to this generator so the chat shows the answer while it is written.
-        const pending: string[] = [];
-        let wake: (() => void) | null = null;
-        let settled = false;
-        let startedCall = false;
-        stream.on("text", (delta) => { pending.push(delta); wake?.(); });
-        void stream.finalMessage().then((m) => { settledWith.message = m; }, (e: unknown) => { settledWith.failure = e ?? new Error("stream failed"); }).finally(() => { settled = true; wake?.(); });
-        while (!settled || pending.length) {
-          if (pending.length) {
-            // Answers of successive calls in the tool loop are separate paragraphs of the same chat bubble.
-            const text = pending.splice(0).join("");
-            yield { type: "text", delta: wroteText && !startedCall ? `\n\n${text}` : text };
-            wroteText = true; startedCall = true;
-            continue;
-          }
-          await new Promise<void>((resolve) => { wake = resolve; });
-          wake = null;
-        }
-      } catch (error) {
-        settledWith.failure = error;
+      const modelCall = streamModelCall(this.deps.model, {
+        model: this.deps.modelId,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        // Stable prefix (tools + system) is cached; the top-level breakpoint also caches the growing conversation.
+        system: [{ type: "text", text: BUILDER_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+        cache_control: { type: "ephemeral" },
+        tools: BUILDER_TOOLS,
+        output_config: { effort: "medium" },
+        messages: history,
+      });
+      let startedCall = false;
+      let step = await modelCall.next();
+      while (!step.done) {
+        // Answers of successive calls in the tool loop are separate paragraphs of the same chat bubble.
+        yield { type: "text", delta: wroteText && !startedCall ? `\n\n${step.value}` : step.value };
+        wroteText = true; startedCall = true;
+        step = await modelCall.next();
       }
-      const message = settledWith.message;
-      if (settledWith.failure || !message) { yield { type: "error", message: modelErrorMessage(settledWith.failure) }; return; }
+      const { message, failure } = step.value;
+      if (failure || !message) { yield { type: "error", message: modelErrorMessage(failure) }; return; }
 
       try {
         await repository.appendMessage(conversationId, "assistant", message.content, { input: message.usage.input_tokens, output: message.usage.output_tokens });
