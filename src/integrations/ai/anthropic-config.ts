@@ -18,3 +18,13 @@ export function loadAgentBuilderConfig(env: Env = process.env): AgentBuilderConf
   if (!apiKey) return { enabled: false };
   return { enabled: true, apiKey, workspaceId: env.ANTHROPIC_WORKSPACE_ID?.trim() || null, model: AGENT_BUILDER_MODEL };
 }
+
+export type CustomerAgentConfig = { readonly enabled: false } | { readonly enabled: true; readonly apiKey: string; readonly workspaceId: string | null; readonly model: typeof AGENT_BUILDER_MODEL };
+
+/** The home page chat. Off unless FIXO_CUSTOMER_AGENT_ENABLED is exactly "true"; it shares the server-only key and the Haiku model. */
+export function loadCustomerAgentConfig(env: Env = process.env): CustomerAgentConfig {
+  if (env.FIXO_CUSTOMER_AGENT_ENABLED !== "true") return { enabled: false };
+  const apiKey = env.ANTHROPIC_API_KEY?.trim();
+  if (!apiKey) return { enabled: false };
+  return { enabled: true, apiKey, workspaceId: env.ANTHROPIC_WORKSPACE_ID?.trim() || null, model: AGENT_BUILDER_MODEL };
+}

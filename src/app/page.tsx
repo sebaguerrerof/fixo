@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CategoryCard } from "@/components/categories/category-card";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { HomeAgentChat } from "@/components/home/home-agent-chat";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { HeroCredential } from "@/components/technicians/hero-credential";
@@ -11,9 +12,12 @@ import { TechnicianCard } from "@/components/technicians/technician-card";
 import { buttonVariants } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
 import { brand } from "@/design-system/brand";
+import { loadCustomerAgentConfig } from "@/integrations/ai/anthropic-config";
 import { hiringStatusText } from "@/components/shared/hiring-status";
 import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
+
+const chatSuggestions = ["Muéstrame técnicos verificados", "¿Cómo pido una cotización?", "¿Cómo funcionan los pagos?", "¿Qué rubros atienden?"];
 
 const steps = [
   { title: "Elige el rubro", text: "Revisa los perfiles publicados: experiencia, zona de cobertura y especialidades." },
@@ -25,11 +29,13 @@ export default async function HomePage() {
   const directory = new TechnicianDirectoryService();
   const [categories, featuredTechnicians, settings] = await Promise.all([directory.listCategories(), directory.getFeaturedTechnicians(), loadMarketplaceSettings()]);
 
+  const chatEnabled = loadCustomerAgentConfig().enabled;
+
   return (
     <>
       <SiteHeader />
       <main>
-        <section className="border-b border-border">
+        {chatEnabled ? <HomeAgentChat brandName={brand.name} suggestions={chatSuggestions} /> : <section className="border-b border-border">
           <div className="container grid gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-16 lg:py-24">
             <div className="animate-enter">
               <h1 className="max-w-3xl text-balance text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">Un técnico de confianza para cada arreglo del hogar.</h1>
@@ -44,7 +50,7 @@ export default async function HomePage() {
               {featuredTechnicians[0] ? <p className="mt-3 text-sm text-muted-foreground">{hiringStatusText(settings.paymentsSandboxOpen, "short")}</p> : null}
             </aside>
           </div>
-        </section>
+        </section>}
 
         <section className="container section-space">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><SectionHeading description="Entra a un rubro y mira los perfiles disponibles." title="Qué necesitas arreglar" /><Link className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline" href="/tecnicos">Ver el directorio completo <ArrowRight aria-hidden="true" className="size-4" /></Link></div>

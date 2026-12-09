@@ -669,3 +669,17 @@ Pendiente: autorización para push/PR/merge, migración en producción y deploy;
 Producción del agente creador (autorizado: "si hagamos push y esas cosas"): PR #39 fusionado (dbe8184). El primer CI falló en database porque la restauración sintética inserta ids explícitos y mis columnas eran GENERATED ALWAYS; se cambiaron a BY DEFAULT antes de fusionar (CI verde). Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-09_0845 (sumas en SHA256SUMS). Migración 20261210090000 aplicada tras dry-run que mostró solo ese archivo. ANTHROPIC_API_KEY (sensible) y FIXO_AGENT_BUILDER_ENABLED=true cargadas en Vercel Production por el CLI desde .env.development.local, sin mostrar valores. Deploy dpl_G9K6nhntnGyC8PQLU6nxUFahioX8 promovido; /servicios 200 y /admin/agente redirige al login sin sesión.
 
 Pendiente: probar el chat con la API real iniciando sesión como superadmin (no probado aún) y revisar las 14 políticas base. Etapa siguiente: el agente de atención con las políticas aprobadas.
+
+## 2026-12-09 · Asistente de clientes en el inicio (rama feat/home-agent-chat, sin publicar)
+
+Pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md: reemplazar el banner del inicio por un chat con el agente, diseño ChatGPT/Claude, que responda con las políticas creadas y muestre el catálogo. Decisiones del propietario: abierto a cualquiera con límites; las conversaciones SE GUARDAN; solo políticas aprobadas.
+
+Qué hace: con FIXO_CUSTOMER_AGENT_ENABLED=true el inicio muestra el chat (pantalla central con sugerencias; al conversar pasa a vista de mensajes con el cuadro abajo) y el resto de la portada sigue debajo. Apagado, se ve el banner de siempre. Claude Haiku (esfuerzo low, caché) con una herramienta de solo lectura, consultar_catalogo (técnicos verificados), y el prompt de sistema más las políticas aprobadas (RPC customer_chat_policies). Las respuestas enlazan solo rutas internas. Se probó en local con la API real: respondió con las políticas aprobadas y, sin política de comisión aprobada, no inventó el porcentaje.
+
+Base de datos (migración 20261211090000_customer_agent_chat.sql): sesiones anónimas con id aleatorio, mensajes (bloques de la API), contadores de límite. Todas las funciones son solo de service_role. Retención de 30 días con purga acotada al abrir sesiones; máximo 30 mensajes por conversación. Límites en la ruta pública /api/agent/chat: por IP 40/hora (solo si hay cabecera de IP confiable), por conversación 15 cada 10 min, global 2000/día; mensaje de hasta 1000 caracteres, 4 llamadas al modelo por mensaje.
+
+Refactor: el streaming del modelo se extrajo a services/agent/stream-model-call.ts y lo usan ambos agentes.
+
+Validación local: 842 pruebas Vitest, 454 pgTAP (22 nuevas), lint, tsc y build. No visto en navegador (extensión desconectada).
+
+Pendiente antes de publicar: (1) la política de privacidad debe mencionar que las conversaciones del chat se guardan 30 días (texto legal del abogado; el chat ya lo avisa); (2) FIXO_TRUSTED_IP_HEADER=x-vercel-forwarded-for en Vercel, o no hay tope por IP; (3) FIXO_CUSTOMER_AGENT_ENABLED=true en Vercel; (4) autorización para push/PR/merge, migración en producción y deploy. Sin pantalla de administración para leer las conversaciones guardadas.
