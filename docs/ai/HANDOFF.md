@@ -699,3 +699,5 @@ Base de datos (migración 20261212090000_admin_customer_chats.sql): dos funcione
 Validación local: 852 pruebas Vitest, pgTAP (13 nuevas), lint, tsc y build. No visto en navegador (extensión desconectada).
 
 Pendiente: autorización para push/PR/merge, migración en producción y deploy.
+
+Producción del chat de clientes en el admin (autorizado: "Si hazlo"): PR #45 fusionado (676369f) con application y database verdes. Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-09_1819 (sumas en SHA256SUMS). Migración 20261212090000 aplicada tras dry-run que mostró solo ese archivo. Deploy promovido; /, /servicios 200 y /admin/conversaciones redirige al login sin sesión. No visto con sesión de superadmin en navegador.
