@@ -78,7 +78,7 @@ describe("Flow routes", () => {
   });
   it("return: 303 to a stable internal page, no token or state in the redirect, no-store", async () => {
     const res = await flowReturn();
-    expect(res.status).toBe(303); expect(res.headers.get("location")).toBe("https://app.example.invalid/cliente/trabajos");
+    expect(res.status).toBe(303); expect(res.headers.get("location")).toBe("https://app.example.invalid/cliente/trabajos?pago=verificando");
     expect(res.headers.get("cache-control")).toBe("no-store"); expect(res.headers.get("referrer-policy")).toBe("no-referrer");
   });
 });

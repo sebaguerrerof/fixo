@@ -175,7 +175,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           {a.history.slice(0, 30).map((e) => (
             <li className="py-3 text-sm first:pt-0" key={e.id}>
               <p>{e.reason}</p>
-              <p className="text-muted-foreground">{new Date(e.created_at).toLocaleString("es-CL")} · {e.next_state ? applicationStateLabel(e.next_state) : professionalEventLabel(e.action)}</p>
+              <p className="text-muted-foreground">{new Date(e.created_at).toLocaleString("es-CL", { timeZone: "America/Santiago" })} · {e.next_state ? applicationStateLabel(e.next_state) : professionalEventLabel(e.action)}</p>
             </li>
           ))}
         </ul>

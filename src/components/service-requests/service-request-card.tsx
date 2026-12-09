@@ -8,7 +8,7 @@ import type { ServiceRequest } from "@/domain/entities/service-request";
 
 export function ServiceRequestCard({ request }: { readonly request: ServiceRequest }) {
   const dateLabel = request.scheduledFor
-    ? new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeStyle: "short" }).format(new Date(request.scheduledFor))
+    ? new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" }).format(new Date(request.scheduledFor))
     : "Aún sin agendar";
 
   return (

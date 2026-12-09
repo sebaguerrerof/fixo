@@ -28,3 +28,17 @@ describe("technicianPendingActions", () => {
     expect(actions[0].label).toBe("cliente te pidió cotización directamente");
   });
 });
+
+describe("pending job links", () => {
+  const one = "a937df81-eb87-4ab8-b4fd-3e12a4c3be94", two = "b937df81-eb87-4ab8-b4fd-3e12a4c3be94";
+  it("opens the job directly when only one matches", () => {
+    const [confirm] = customerPendingActions({ requests: [], jobs: [{ id: one, status: "completion_reported" }], paymentsSandboxOpen: true });
+    expect(confirm.href).toBe(`/cliente/trabajos/${one}`);
+    const [active] = technicianPendingActions({ invitations: 0, jobs: [{ id: one, status: "ready" }] });
+    expect(active.href).toBe(`/tecnico/trabajos/${one}`);
+  });
+  it("keeps the filtered list when several match", () => {
+    const [confirm] = customerPendingActions({ requests: [], jobs: [{ id: one, status: "completion_reported" }, { id: two, status: "completion_reported" }], paymentsSandboxOpen: true });
+    expect(confirm.href).toBe("/cliente/trabajos?state=completion_reported");
+  });
+});

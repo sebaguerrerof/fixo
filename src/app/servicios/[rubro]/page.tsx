@@ -10,6 +10,8 @@ import { CHILE_REGIONS } from "@/domain/geo/chile-communes";
 import { cn } from "@/lib/utils";
 import { communeSlug } from "@/domain/geo/commune-slug";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
+import { hiringStatusText } from "@/components/shared/hiring-status";
+import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
 
 type Params = Promise<{ readonly rubro: string }>;
 
@@ -37,7 +39,7 @@ export default async function ServicePage({ params, searchParams }: { readonly p
   const region = CHILE_REGIONS.find((item) => item.id === (Array.isArray(rawRegion) ? rawRegion[0] : rawRegion)) ?? CHILE_REGIONS.find((item) => item.id === "RM") ?? CHILE_REGIONS[0]!;
   const { directory, category } = await loadCategory(rubro);
   if (!category) notFound();
-  const technicians = await directory.search({ categoryId: category.id, verifiedOnly: true, sort: "recommended" });
+  const [technicians, settings] = await Promise.all([directory.search({ categoryId: category.id, verifiedOnly: true, sort: "recommended" }), loadMarketplaceSettings()]);
   return (
     <>
       <SiteHeader />
@@ -50,7 +52,7 @@ export default async function ServicePage({ params, searchParams }: { readonly p
 
         <section aria-labelledby="tecnicos" className="mt-12">
           <h2 className="text-2xl" id="tecnicos">Técnicos de {category.name.toLowerCase()}</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground"><span className="tabular font-semibold text-foreground">{technicians.length}</span> {technicians.length === 1 ? "perfil verificado" : "perfiles verificados"}. La contratación y los pagos todavía no están habilitados.</p>
+          <p className="mb-5 mt-1 text-sm text-muted-foreground"><span className="tabular font-semibold text-foreground">{technicians.length}</span> {technicians.length === 1 ? "perfil verificado" : "perfiles verificados"}. {hiringStatusText(settings.paymentsSandboxOpen, "short")}</p>
           <ServiceListing requestHref={`/solicitar?rubro=${category.slug}`} emptyDescription="Aún no hay perfiles publicados en este servicio. Puedes dejar tu solicitud y los técnicos de tu comuna podrán responderla." emptyTitle="Todavía no hay técnicos publicados" technicians={technicians} />
         </section>
 
