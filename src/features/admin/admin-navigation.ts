@@ -3,6 +3,7 @@ export const adminNavigation = [
   { href: "/admin/solicitudes", label: "Solicitudes y adjudicaciones" },
   { href: "/admin/trabajos", label: "Trabajos e incidencias" },
   { href: "/admin/metricas", label: "Métricas" },
+  { href: "/admin/agente", label: "Agente" },
   { href: "/admin/usuarios", label: "Usuarios" },
   { href: "/admin/usuarios/auditoria", label: "Auditoría de cuentas" },
   { href: "/perfil", label: "Mi cuenta" },
