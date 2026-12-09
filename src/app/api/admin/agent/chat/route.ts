@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   if (!parsed?.success) return new Response("Mensaje inválido.", { status: 400, headers: noStore });
 
   const agent = new PolicyBuilderAgent({
-    model: new Anthropic({ apiKey: config.apiKey }).messages,
+    model: new Anthropic({ apiKey: config.apiKey, ...(config.workspaceId ? { defaultHeaders: { "anthropic-workspace-id": config.workspaceId } } : {}) }).messages,
     modelId: config.model,
     repository: new SupabaseAgentRepository(),
     catalog: new TechnicianDirectoryService(),
