@@ -639,3 +639,15 @@ Validación local: 803 pruebas, pgTAP 407 (13 archivos, reset completo), lint, t
 Producción C/D/E (autorizado: "Si autorizo"): PR #36 fusionado (4bdce7f) con CI verde. Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-08_1812 (sumas en SHA256SUMS). Migraciones 20261209090000 y 20261209100000 aplicadas tras dry-run que mostró solo esas dos. Deploy dpl_2EY1oSJVAys7YBCJFmLWJ1XD9Pdh verificado y promovido; en www las páginas públicas responden 200 sin data-dgst, el perfil muestra "Calificaciones de clientes" y /admin/metricas, /cliente y /tecnico redirigen a login sin sesión.
 
 Pendiente: el superadmin abre el interruptor de pagos Sandbox en /admin/configuracion; luego recorrido completo en navegador con cuentas de prueba (cotización dirigida, propuesta, pago Flow de prueba, fecha, término, calificación, /admin/metricas). Flow Sandbox recibe el correo real del pagador. Los avisos de la fase D miran solo los 20 elementos más recientes.
+
+## 2026-12-08 · Prueba de punta a punta en producción y correcciones (rama fix/journey-findings, sin publicar)
+
+Pedido directo del propietario ("si, corrígelos"), fuera del alcance de docs/ai/PLAN.md.
+
+Prueba en Chrome sobre www.soyfixo.cl con cuentas de prueba del propietario (él ingresó a cada cuenta y pagó en Flow Sandbox): cotización dirigida, propuesta de 25.000 CLP, aceptación, pago Sandbox de 26.250 CLP verificado, fecha propuesta y confirmada, preparar, iniciar, informar y confirmar término, calificación 5 estrellas visible en el perfil, /admin/metricas con el embudo completo. Todo funcionó.
+
+Corregido: fechas formateadas en el servidor sin zona horaria (se veían en UTC) ahora usan America/Santiago; la página /cotizar muestra "Ya enviaste tu cotización" en vez de 404 tras enviar; la vuelta desde Flow lleva a /cliente/trabajos?pago=verificando con un aviso; el diálogo de aceptar propuesta ya no dice que los pagos no están habilitados; /servicios/[rubro] y /servicios/[rubro]/[comuna] siguen el interruptor de pagos; el desglose Q/F/T no se repite sobre el botón de pago; los avisos "Pendientes" abren el trabajo directamente cuando hay uno solo.
+
+Validación local: 806 pruebas (con TZ=UTC), lint, tsc y build.
+
+Pendiente: autorización para push/PR/merge y deploy. Fuera del código: el comercio en Flow Sandbox se llama "Boxea"; las cuentas de prueba usadas tienen correos reales, así que cuentan en /admin/metricas como actividad real.

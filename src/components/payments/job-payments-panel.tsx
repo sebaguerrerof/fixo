@@ -39,7 +39,8 @@ function Admin({ order }: { readonly order: JobPaymentOrderView }) {
 
 function Order({ order, label, role, jobId, canPay }: { readonly order: JobPaymentOrderView; readonly label: string; readonly role: Role; readonly jobId: string; readonly canPay: boolean }) {
   const payable = role === "customer" && canPay && orderCanBePaid(order) && order.totalClp !== null && order.platformFeeClp !== null;
-  return <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold">{label}</h3><Status order={order} /><Amounts order={order} role={role} />
+  // The checkout button shows the same Q/F/T breakdown next to the consent, so the amounts are not repeated above it.
+  return <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold">{label}</h3><Status order={order} />{payable ? null : <Amounts order={order} role={role} />}
     {role === "admin" ? <Admin order={order} /> : null}
     {order.simulatedSettlementClp !== null && role !== "customer" ? <p className="text-sm"><strong>Cálculo de prueba (liquidación simulada):</strong> {formatClp(order.simulatedSettlementClp)}. No es una transferencia ni un saldo disponible para retiro.</p> : null}
     {payable ? <PaymentCheckoutButton jobId={jobId} extraChargeId={order.extraChargeId} policyVersion={order.policyVersion} professionalAmountClp={order.professionalAmountClp} platformFeeClp={order.platformFeeClp!} totalClp={order.totalClp!} /> : null}
@@ -54,12 +55,14 @@ export async function JobPaymentsPanel({ jobId, jobStatus, role, snapshotPriceCl
   const view: JobPaymentsView = loaded.view, initial = initialOrder(view), acceptsPayments = jobAcceptsNewPayments(jobStatus), canPay = view.sandboxEnabled && acceptsPayments, preview = previewTerms(snapshotPriceClp, view.policy);
   // UI hint only: the DB requires the assigned enabled professional, paid initial payment, a live job and fewer than 3 pending proposals.
   const canPropose = acceptsPayments && view.paymentState === "paid" && ["scheduled", "ready", "in_progress", "completion_reported"].includes(jobStatus) && view.extras.filter((x) => x.state === "proposed").length < 3;
+  // When the customer can pay, the checkout button carries the breakdown; showing it twice confused the test run.
+  const initialCheckout = role === "customer" && canPay && Boolean(preview && view.policy);
   return <Card><CardHeader><CardTitle>Pagos (Sandbox)</CardTitle></CardHeader><CardContent className="space-y-4 break-words">
     <SandboxNotice audience={role} />
     <p className="text-sm text-muted-foreground">Sólo una verificación autenticada con el proveedor acredita un pago; volver desde el checkout no lo confirma.</p>
     {initial ? <Order order={initial} label="Pago inicial" role={role} jobId={jobId} canPay={canPay} />
       : <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold">Pago inicial</h3><p className="font-semibold text-warning-soft-foreground ">Pendiente de pago</p>
-        {snapshotPriceClp !== null ? <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"><dt>{role === "technician" ? "Importe asignado al profesional (Q)" : "Importe del profesional (Q)"}</dt><dd className="text-right">{formatClp(snapshotPriceClp)}</dd>{preview && role !== "technician" ? <><dt>Comisión {brand.name} (F)</dt><dd className="text-right">{formatClp(preview.platformFeeClp)}</dd><dt className="font-semibold">Total cliente (T)</dt><dd className="text-right font-semibold">{formatClp(preview.customerTotalClp)}</dd></> : null}</dl> : null}
+        {snapshotPriceClp !== null && !initialCheckout ? <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"><dt>{role === "technician" ? "Importe asignado al profesional (Q)" : "Importe del profesional (Q)"}</dt><dd className="text-right">{formatClp(snapshotPriceClp)}</dd>{preview && role !== "technician" ? <><dt>Comisión {brand.name} (F)</dt><dd className="text-right">{formatClp(preview.platformFeeClp)}</dd><dt className="font-semibold">Total cliente (T)</dt><dd className="text-right font-semibold">{formatClp(preview.customerTotalClp)}</dd></> : null}</dl> : null}
         {role === "customer" && canPay && preview && view.policy ? <PaymentCheckoutButton jobId={jobId} extraChargeId={null} policyVersion={view.policy.version} professionalAmountClp={preview.professionalAmountClp} platformFeeClp={preview.platformFeeClp} totalClp={preview.customerTotalClp} /> : null}
         {role === "customer" && !preview ? <p className="text-sm text-muted-foreground">No pudimos calcular el desglose. Actualiza la página.</p> : null}</section>}
     {view.extras.length ? <div className="space-y-3"><h3 className="font-semibold">Adicionales</h3>{view.extras.map((x) => {

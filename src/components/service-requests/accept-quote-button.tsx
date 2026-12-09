@@ -14,7 +14,7 @@ export function AcceptQuoteButton({ serviceRequestId, quoteId, revision }: { rea
   const [error, setError] = useState<string | null>(null);
 
   async function handleClick(): Promise<void> {
-    const confirmed = window.confirm("¿Confirmas la selección de esta propuesta y sus condiciones? Las demás serán rechazadas. Se creará una adjudicación; los pagos y la ejecución todavía no están habilitados.");
+    const confirmed = window.confirm("¿Confirmas la selección de esta propuesta y sus condiciones? Las demás serán rechazadas. Se creará el trabajo; el pago y la coordinación se gestionan desde su detalle.");
     if (!confirmed) return;
 
     setPending(true);
