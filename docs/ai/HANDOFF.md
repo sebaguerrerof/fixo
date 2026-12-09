@@ -651,3 +651,17 @@ Corregido: fechas formateadas en el servidor sin zona horaria (se veían en UTC)
 Validación local: 806 pruebas (con TZ=UTC), lint, tsc y build.
 
 Pendiente: autorización para push/PR/merge y deploy. Fuera del código: el comercio en Flow Sandbox se llama "Boxea"; las cuentas de prueba usadas tienen correos reales, así que cuentan en /admin/metricas como actividad real.
+
+## 2026-12-08 · Agente creador de políticas en /admin/agente (rama feat/admin-policy-agent, sin publicar)
+
+Pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md: "un agente para crear a otro agente". Decisiones del propietario: solo superadmin; la base inicial entra como propuestas; por ahora solo el agente creador (el agente de atención a clientes es la etapa siguiente); autoriza la dependencia @anthropic-ai/sdk y las tablas nuevas, solo en local.
+
+Qué hace: pestaña "Agente" en el admin con un chat estilo ChatGPT/Claude (lista de conversaciones, respuesta en tiempo real) y un panel de tarjetas de políticas con filtros (propuestas, aprobadas, rechazadas). El agente usa Claude Haiku (claude-haiku-5-5, esfuerzo medium, prompt de sistema fijo con caché) con tres herramientas estrictas: proponer_politica (crea una tarjeta "propuesta"), listar_politicas y consultar_catalogo (directorio público, solo técnicos verificados). El agente nunca aprueba: aprobar, rechazar o editar lo hace el superadmin desde la tarjeta, y editar devuelve la política a "propuesta".
+
+Base de datos (migración 20261210090000_agent_policy_builder.sql): tablas privadas agent_conversations, agent_messages (bloques de la API guardados tal cual), agent_policies y agent_policy_events (historial de solo escritura); funciones admin_agent_* solo para superadmin, con control de revisión. Límites: 40 mensajes por hora y 300 por día por superadmin, 60 propuestas pendientes, 6 llamadas al modelo y 5 propuestas por mensaje. 14 políticas base sembradas como propuestas a partir de FLUJO_CLIENTE.md y los flujos actuales.
+
+Servidor: ruta /api/admin/agent/chat (NDJSON, solo superadmin, solo mismo origen). Se activa con FIXO_AGENT_BUILDER_ENABLED=true y ANTHROPIC_API_KEY (solo servidor); sin ellas el chat queda deshabilitado y las tarjetas siguen funcionando.
+
+Validación local: 821 pruebas Vitest, 432 pgTAP (25 nuevas), lint, tsc y build. No se probó con la API real ni en navegador (sin clave ni cuenta superadmin local).
+
+Pendiente: autorización para push/PR/merge, migración en producción y deploy; el propietario crea la clave en console.anthropic.com y define ANTHROPIC_API_KEY y FIXO_AGENT_BUILDER_ENABLED en Vercel. Etapa siguiente: el agente de atención que use solo las políticas aprobadas.
