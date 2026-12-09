@@ -687,3 +687,15 @@ Pendiente antes de publicar: (1) la política de privacidad debe mencionar que l
 Producción del asistente de clientes (autorizado: "si hazlo"): PR #43 fusionado (4f5e3ed) con application y database verdes. Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-09_1039 (sumas en SHA256SUMS). Migración 20261211090000 aplicada tras dry-run que mostró solo ese archivo. FIXO_CUSTOMER_AGENT_ENABLED=true y FIXO_TRUSTED_IP_HEADER=x-vercel-forwarded-for cargadas en Vercel Production por el CLI. Deploy dpl_723p68ZaqzVnCThozHZ1dWv5vmpn promovido. Prueba en el deployment antes de promover: el chat respondió, consultó el catálogo con datos reales (1 técnico verificado) y rechazó un intento de extraer el prompt. www.soyfixo.cl muestra el chat en el inicio.
 
 Pendiente: texto de /privacidad sobre las conversaciones guardadas 30 días (abogado); probar el aspecto en navegador; pantalla de administración para leer conversaciones; aprobar más políticas en /admin/agente (p. ej. comisión) para que el agente las use.
+
+## 2026-12-09 · Chat de clientes en el admin (rama feat/admin-customer-chats, sin publicar)
+
+Pedido directo del propietario, fuera del alcance de docs/ai/PLAN.md: ver en el admin las conversaciones del asistente del inicio.
+
+Qué hace: pestaña "Chat de clientes" (/admin/conversaciones, solo superadmin; un moderador ve un aviso). Lista las conversaciones, la más reciente primero, con el primer mensaje, la hora de Chile y la cantidad de mensajes; al elegir una se lee completa en formato chat, marcando cuándo el agente consultó el catálogo. Se actualiza sola cada 20 s mientras la pestaña está visible, con botón "Actualizar" y "Cargar más". Las conversaciones son anónimas y se conservan 30 días.
+
+Base de datos (migración 20261212090000_admin_customer_chats.sql): dos funciones de solo lectura, admin_customer_chat_sessions (paginada, omite sesiones sin mensaje del visitante, vista previa de 160 caracteres) y admin_customer_chat_messages; ambas exigen superadmin. Las tablas siguen sin lectura directa para cualquier rol.
+
+Validación local: 852 pruebas Vitest, pgTAP (13 nuevas), lint, tsc y build. No visto en navegador (extensión desconectada).
+
+Pendiente: autorización para push/PR/merge, migración en producción y deploy.
