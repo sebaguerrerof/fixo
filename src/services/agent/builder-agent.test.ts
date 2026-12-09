@@ -175,6 +175,7 @@ describe("builder setup", () => {
     expect(loadAgentBuilderConfig({})).toEqual({ enabled: false });
     expect(loadAgentBuilderConfig({ FIXO_AGENT_BUILDER_ENABLED: "true" })).toEqual({ enabled: false });
     expect(loadAgentBuilderConfig({ FIXO_AGENT_BUILDER_ENABLED: "1", ANTHROPIC_API_KEY: "k" })).toEqual({ enabled: false });
-    expect(loadAgentBuilderConfig({ FIXO_AGENT_BUILDER_ENABLED: "true", ANTHROPIC_API_KEY: " k " })).toEqual({ enabled: true, apiKey: "k", model: "claude-haiku-5-5" });
+    expect(loadAgentBuilderConfig({ FIXO_AGENT_BUILDER_ENABLED: "true", ANTHROPIC_API_KEY: " k " })).toEqual({ enabled: true, apiKey: "k", workspaceId: null, model: "claude-haiku-5-5" });
+    expect(loadAgentBuilderConfig({ FIXO_AGENT_BUILDER_ENABLED: "true", ANTHROPIC_API_KEY: "k", ANTHROPIC_WORKSPACE_ID: " wrkspc_1 " })).toMatchObject({ workspaceId: "wrkspc_1" });
   });
 });

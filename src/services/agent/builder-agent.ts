@@ -234,6 +234,11 @@ export class PolicyBuilderAgent {
 function modelErrorMessage(error: unknown): string {
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return "La clave de Anthropic no es válida o no tiene permisos. Revisa ANTHROPIC_API_KEY en Vercel.";
   if (error instanceof Anthropic.RateLimitError) return "Anthropic está limitando las solicitudes. Espera un momento e intenta de nuevo.";
+  if (error instanceof Anthropic.BadRequestError || error instanceof Anthropic.NotFoundError) {
+    // Request-shape errors are configuration problems for the admin to fix; the API message contains no secrets.
+    const detail = (error.error as { error?: { message?: unknown } } | undefined)?.error?.message;
+    return `Claude rechazó la solicitud (${error.status}): ${typeof detail === "string" ? detail.slice(0, 240) : "revisa la configuración de la clave y el modelo"}`;
+  }
   if (error instanceof Anthropic.APIError) return `El servicio de Claude respondió con un error (${error.status ?? "sin código"}). Intenta de nuevo.`;
   return "No pudimos contactar al servicio de Claude. Intenta de nuevo.";
 }
