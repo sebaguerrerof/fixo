@@ -665,3 +665,7 @@ Servidor: ruta /api/admin/agent/chat (NDJSON, solo superadmin, solo mismo origen
 Validación local: 821 pruebas Vitest, 432 pgTAP (25 nuevas), lint, tsc y build. No se probó con la API real ni en navegador (sin clave ni cuenta superadmin local).
 
 Pendiente: autorización para push/PR/merge, migración en producción y deploy; el propietario crea la clave en console.anthropic.com y define ANTHROPIC_API_KEY y FIXO_AGENT_BUILDER_ENABLED en Vercel. Etapa siguiente: el agente de atención que use solo las políticas aprobadas.
+
+Producción del agente creador (autorizado: "si hagamos push y esas cosas"): PR #39 fusionado (dbe8184). El primer CI falló en database porque la restauración sintética inserta ids explícitos y mis columnas eran GENERATED ALWAYS; se cambiaron a BY DEFAULT antes de fusionar (CI verde). Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-09_0845 (sumas en SHA256SUMS). Migración 20261210090000 aplicada tras dry-run que mostró solo ese archivo. ANTHROPIC_API_KEY (sensible) y FIXO_AGENT_BUILDER_ENABLED=true cargadas en Vercel Production por el CLI desde .env.development.local, sin mostrar valores. Deploy dpl_G9K6nhntnGyC8PQLU6nxUFahioX8 promovido; /servicios 200 y /admin/agente redirige al login sin sesión.
+
+Pendiente: probar el chat con la API real iniciando sesión como superadmin (no probado aún) y revisar las 14 políticas base. Etapa siguiente: el agente de atención con las políticas aprobadas.
