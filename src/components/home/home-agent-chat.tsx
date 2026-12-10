@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUp, Sparkles, SquarePen } from "lucide-react";
+import { ArrowLeft, ArrowUp, Sparkles, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 interface Bubble { readonly role: "user" | "assistant"; readonly text: string }
 interface Stored { readonly sessionId: string | null; readonly bubbles: Bubble[] }
 
-const STORAGE_KEY = "soyfixo-home-chat";
+export const STORAGE_KEY = "soyfixo-home-chat";
 const MAX_LENGTH = 1000;
 
 /** Restores a conversation from the tab's session storage; anything malformed is ignored. */
@@ -33,7 +33,7 @@ export function readStored(raw: string | null): Stored | null {
 const toolActivity: Record<string, string> = { consultar_catalogo: "Buscando técnicos…", registrar_pregunta_sin_respuesta: "Pensando…" };
 
 /** Home page assistant: ChatGPT/Claude-like. Empty state centered with suggestions; once started, messages scroll and the composer sits at the bottom. */
-export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: string; readonly suggestions: readonly string[] }) {
+export function HomeAgentChat({ brandName, suggestions, onBack, focusOnMount = false }: { readonly brandName: string; readonly suggestions: readonly string[]; readonly onBack?: () => void; readonly focusOnMount?: boolean }) {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -43,6 +43,7 @@ export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: 
   const [restored, setRestored] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const abort = useRef<AbortController | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const stored = readStored(window.sessionStorage.getItem(STORAGE_KEY));
@@ -56,6 +57,9 @@ export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: 
     if (bubbles.length) window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ sessionId, bubbles } satisfies Stored));
     else window.sessionStorage.removeItem(STORAGE_KEY);
   }, [bubbles, sessionId, busy, restored]);
+
+  // Opened by the visitor from the hero: the cursor is ready to type.
+  useEffect(() => { if (focusOnMount) field.current?.focus(); }, [focusOnMount]);
 
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [bubbles, activity]);
 
@@ -107,11 +111,12 @@ export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: 
   const composer = (
     <form className="flex items-end gap-2 rounded-3xl border border-input bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring" onSubmit={(event) => { event.preventDefault(); void send(input); }}>
       <label className="sr-only" htmlFor="home-chat-message">Escribe tu consulta</label>
-      <textarea className="max-h-48 min-h-12 flex-1 resize-none bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground" disabled={busy} id="home-chat-message" maxLength={MAX_LENGTH} onChange={(e) => setInput(e.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(input); } }} placeholder="Pregunta por técnicos, cotizaciones o pagos…" rows={1} value={input} />
+      <textarea className="max-h-48 min-h-12 flex-1 resize-none bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0" disabled={busy} id="home-chat-message" maxLength={MAX_LENGTH} ref={field} onChange={(e) => setInput(e.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(input); } }} placeholder="Pregunta por técnicos, cotizaciones o pagos…" rows={1} value={input} />
       <Button aria-label="Enviar" className="rounded-full" disabled={!input.trim() || busy} loading={busy} size="icon" type="submit">{busy ? null : <ArrowUp aria-hidden="true" className="size-5" />}</Button>
     </form>
   );
   const notice = <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">Las conversaciones se guardan 30 días para mejorar el servicio; si iniciaste sesión, quedan asociadas a tu cuenta. No escribas datos personales (dirección, teléfono, tarjetas). <Link className="underline underline-offset-4" href="/privacidad">Privacidad</Link></p>;
+  const backButton = onBack ? <Button disabled={busy} onClick={onBack} size="sm" type="button" variant="ghost"><ArrowLeft aria-hidden="true" className="size-4" />Volver al inicio</Button> : null;
   const errorBox = error ? <div aria-live="polite" className="mb-3"><Alert tone="danger">{error}</Alert></div> : null;
 
   return (
@@ -119,6 +124,7 @@ export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: 
       <div className={cn("container flex flex-col py-6", empty ? "min-h-[calc(100dvh-5rem)] justify-center sm:py-12" : "h-[calc(100dvh-5rem)] min-h-[32rem]")}>
         {empty ? (
           <div className="mx-auto w-full max-w-2xl animate-enter">
+            {backButton ? <div className="mb-4 -ml-3">{backButton}</div> : null}
             <div className="mb-8 space-y-3 text-center">
               <span aria-hidden="true" className="mx-auto grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><Sparkles className="size-6" /></span>
               <h1 className="text-balance text-4xl leading-tight sm:text-5xl">¿En qué te ayudamos hoy?</h1>
@@ -133,7 +139,7 @@ export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: 
           </div>
         ) : (
           <>
-            <div className="mb-2 flex justify-end"><Button disabled={busy} onClick={reset} size="sm" type="button" variant="ghost"><SquarePen aria-hidden="true" className="size-4" />Nueva conversación</Button></div>
+            <div className="mb-2 flex items-center justify-between gap-2"><div className="-ml-3">{backButton}</div><Button disabled={busy} onClick={reset} size="sm" type="button" variant="ghost"><SquarePen aria-hidden="true" className="size-4" />Nueva conversación</Button></div>
             <div aria-busy={busy} aria-live="polite" className="min-h-0 flex-1 overflow-y-auto" ref={scroller} role="log">
               <ol className="mx-auto flex max-w-3xl flex-col gap-6 pb-4">
                 {bubbles.map((bubble, index) => (
