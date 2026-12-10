@@ -23,4 +23,11 @@ describe("HomeHero", () => {
     expect(html).toContain("Marca publica solo perfiles revisados");
     expect(html).not.toMatch(/\d+\s*(\+|técnicos|clientes|reseñas)/i);
   });
+
+  it("has a decorative 3D scene that assistive tech and the pointer ignore, with no images to download", () => {
+    expect(html).toContain('class="hero-scene pointer-events-none');
+    expect(html).toContain('aria-hidden="true" class="hero-scene');
+    expect(html.match(/hero-tilt/g)).toHaveLength(5);
+    expect(html).not.toContain("<img");
+  });
 });

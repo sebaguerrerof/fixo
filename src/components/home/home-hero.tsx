@@ -3,6 +3,7 @@ import { ArrowRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { HeroScene } from "@/components/home/hero-scene";
 import { HomeAgentChat, readStored, STORAGE_KEY } from "@/components/home/home-agent-chat";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ export function HomeHero({ brandName, suggestions }: { readonly brandName: strin
   return (
     <section className="relative isolate overflow-hidden border-b border-border">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_50%_0%,hsl(var(--primary)/0.14),transparent),radial-gradient(45%_55%_at_90%_100%,hsl(var(--success)/0.10),transparent)]" />
+      <HeroScene />
       <div className="container flex min-h-[min(40rem,calc(100dvh-5rem))] flex-col items-center justify-center py-10 text-center sm:py-24">
         <div className="animate-enter flex flex-col items-center">
           <h1 className="max-w-4xl text-balance text-4xl leading-[1.02] sm:text-6xl sm:leading-[0.98] lg:text-7xl">Un técnico de <span className="text-success">confianza</span> para cada arreglo del hogar.</h1>
