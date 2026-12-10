@@ -1,13 +1,13 @@
 
 
-## 2026-12-10 · Nuevo hero de la home con dos caminos (rama feat/home-hero, sin publicar)
+## 2026-12-10 · Fondo ilustrado del hero (rama feat/hero-scene, sin publicar)
 
-Pedido directo del propietario, fuera de docs/ai/PLAN.md: el chat a pantalla completa como portada no convenció; se vuelve a un hero con dos botones.
+Pedido directo del propietario, fuera de docs/ai/PLAN.md: fondo con ilustraciones simples, animadas en 3D pero livianas.
 
-Qué hace: hero minimalista con el titular y el texto ya existentes ("Un técnico de confianza para cada arreglo del hogar"; "confianza" en el verde de la marca), y dos acciones: "Chatea con nosotros" (abre en el mismo lugar el chat tipo ChatGPT, con "Volver al inicio"; el foco va al campo de texto y vuelve al botón al cerrar) y "Quiero ser técnico" (/registro/tecnico). Una nota aclara que responde un asistente virtual, sin registrarse, y que las postulaciones de técnicos se revisan antes de publicar. Si ya hay una conversación en la pestaña, el botón dice "Seguir la conversación" y el chat se reabre solo; /#chat también lo abre. Si el agente está apagado (flag), se mantiene el hero anterior con buscador. Sin cifras ni testimonios inventados.
+Qué hace: cinco baldosas redondeadas (como el logo) con un ícono de oficio (llave inglesa, rayo, gota, llave, rodillo) que flotan y giran despacio, apiladas en capas con translateZ para dar grosor. Colores del design system (azul de marca y verde del check), en claro y oscuro. En móvil quedan cuatro, pequeñas y en las esquinas para no tapar el texto.
 
-También: se quitó el doble borde de foco del campo del chat (la regla global :focus-visible sumaba un anillo al del contenedor).
+Costo: solo CSS 3D y íconos de lucide-react ya instalados; sin librerías nuevas (no Three.js), sin imágenes. Solo anima transform (compositor); se pausa con IntersectionObserver al salir de vista; con "reducir movimiento" queda quieto (regla global ya existente). Es decorativo: aria-hidden y sin eventos de puntero. Código en src/components/home/hero-scene.tsx y utilidades .hero-* en globals.css.
 
-Validación local: Vitest, lint, tsc, build, detector de diseño sin hallazgos y capturas de escritorio, móvil y modo oscuro con Playwright. No se corrió npm run ui:audit (auditoría completa del navegador).
+Validación local: Vitest, lint, tsc, build, detector de diseño sin hallazgos y capturas con Playwright (escritorio, móvil, oscuro); 10 animaciones activas y pausa comprobada al hacer scroll. No visto en un dispositivo real.
 
-Pendiente: autorización para push/PR/merge y deploy (esta vez no hay migración).
+Pendiente: autorización para push/PR/merge y deploy (sin migración).
