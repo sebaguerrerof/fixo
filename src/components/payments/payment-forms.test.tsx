@@ -37,14 +37,14 @@ describe("PaymentCheckoutButton (the customer pays the displayed total)", () => 
     expect(actions.startPayment).not.toHaveBeenCalled();
   });
 
-  it("with consent it sends ONLY identifiers, the policy version, the consent flag and an idempotency key (never an amount)", async () => {
+  it("with consent it sends identifiers, the policy version, the consent flag, an idempotency key and the total the customer saw only as a confirmation (never Q or F)", async () => {
     actions.startPayment.mockResolvedValue({ ok: false, message: "No disponible", renewKey: false });
     view = mount(<PaymentCheckoutButton {...props} />);
     check(consent()); submit(form()); await flush();
     expect(actions.startPayment).toHaveBeenCalledTimes(1);
     const payload = actions.startPayment.mock.calls[0][0];
-    expect(payload).toEqual({ jobId: "job-1", extraChargeId: null, expectedPolicyVersion: 3, consent: true, idempotencyKey: expect.stringMatching(UUID) });
-    expect(JSON.stringify(payload)).not.toMatch(/55000|50000|5000|amount|total/i);
+    expect(payload).toEqual({ jobId: "job-1", extraChargeId: null, expectedPolicyVersion: 3, expectedTotalClp: 55000, consent: true, idempotencyKey: expect.stringMatching(UUID) });
+    expect(JSON.stringify(payload)).not.toMatch(/50000|"platformFee|professional|amountClp/i);
   });
 
   it("while the payment is being prepared the button is busy and disabled and a second submit is ignored", async () => {
@@ -103,7 +103,7 @@ describe("ExtraChargeResponse (customer accepts or rejects an additional charge)
     submit(form()); await flush();
     expect(actions.respondExtraCharge).not.toHaveBeenCalled();
     check(view.container.querySelector<HTMLInputElement>("input[name=consent]")!); submit(form()); await flush();
-    expect(actions.respondExtraCharge).toHaveBeenCalledWith({ jobId: "job-1", extraChargeId: "extra-9", decision: "accepted", expectedPolicyVersion: 2, reason: null });
+    expect(actions.respondExtraCharge).toHaveBeenCalledWith({ jobId: "job-1", extraChargeId: "extra-9", decision: "accepted", expectedPolicyVersion: 2, expectedFeeClp: 1000, reason: null });
     expect(view.container.querySelector("[role=alert]")!.textContent).toContain("Rechazado por el servidor");
   });
 

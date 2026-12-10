@@ -1,3 +1,4 @@
+import type { FeeSchedule, PublishFeePolicyInput } from "@/domain/payments/fee-schedule";
 import type { JobPaymentsView } from "@/domain/entities/job-payment";
 import type { PaymentAdminOverview } from "@/domain/entities/payment-admin";
 
@@ -8,7 +9,7 @@ export interface PreparedPayment {
   readonly professionalAmountClp: number; readonly platformFeeClp: number; readonly totalClp: number; readonly policyVersion: number;
 }
 export interface PricingPolicy { readonly version: number; readonly feeBasisPoints: number }
-export interface PrepareInput { readonly jobId: string; readonly extraChargeId: string | null; readonly expectedPolicyVersion: number; readonly consent: boolean; readonly idempotencyKey: string }
+export interface PrepareInput { readonly jobId: string; readonly extraChargeId: string | null; readonly expectedPolicyVersion: number; readonly expectedTotalClp?: number | null; readonly consent: boolean; readonly idempotencyKey: string }
 export interface ReservedAttempt { readonly attemptId: string; readonly orderId: string; readonly commerceOrder: string; readonly amountClp: number; readonly customerId: string }
 
 /** User-JWT repository: subject to RLS and DB authorization. */
@@ -27,10 +28,14 @@ export interface PaymentRepository {
   setPolicy(input: SetPolicyInput): Promise<PricingPolicy>;
   /** Superadmin only. Schedules a provider re-check; it can never impose "paid". */
   requestReconciliation(attemptId: string): Promise<void>;
+  /** Superadmin only: the whole fee schedule (default, per-rubro, minimum/maximum, launch discount) and its history. */
+  getFeeSchedule(): Promise<FeeSchedule>;
+  /** Superadmin only: publishes the NEXT policy version atomically (stale version and invalid rules are rejected by the DB). Applies to NEW orders only. */
+  publishFeePolicy(input: PublishFeePolicyInput): Promise<number>;
 }
 export interface SetPolicyInput { readonly expectedVersion: number; readonly basisPoints: number; readonly reason: string }
 export interface ProposeExtraInput { readonly jobId: string; readonly operationId: string; readonly concept: string; readonly amountClp: number }
-export interface RespondExtraInput { readonly extraChargeId: string; readonly decision: "accepted" | "rejected"; readonly expectedPolicyVersion: number | null; readonly reason: string | null }
+export interface RespondExtraInput { readonly extraChargeId: string; readonly decision: "accepted" | "rejected"; readonly expectedPolicyVersion: number | null; readonly expectedFeeClp?: number | null; readonly reason: string | null }
 
 /** Privileged server-only repository (service role). Used by payment creation and, later, the worker and callbacks. */
 export interface PaymentProcessingRepository {

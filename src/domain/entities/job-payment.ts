@@ -1,3 +1,4 @@
+import type { FeeRule } from "@/domain/payments/pricing";
 /** Estado del pago inicial proyectado en `jobs.payment_state` (Sprint 05). */
 export type JobPaymentState = "not_enabled" | "payment_pending" | "paid" | "payment_failed" | "payment_review";
 const states: readonly JobPaymentState[] = ["not_enabled", "payment_pending", "paid", "payment_failed", "payment_review"];
@@ -28,6 +29,7 @@ export interface JobPaymentsView {
   readonly jobId: string; readonly paymentState: JobPaymentState; readonly environment: "sandbox";
   /** Mirror of the database allowlist: only authorized synthetic accounts may use Sandbox payments. Fails closed; the database decides. */
   readonly sandboxEnabled: boolean;
-  readonly policy: { readonly version: number; readonly feeBasisPoints: number } | null;
+  /** El técnico recibe `feeBasisPoints` y `feeRule` nulos: nunca ve porcentajes ni el total del cliente. */
+  readonly policy: { readonly version: number; readonly feeBasisPoints: number | null; readonly feeRule?: FeeRule | null } | null;
   readonly unpaidExtras: boolean; readonly orders: readonly JobPaymentOrderView[]; readonly extras: readonly JobExtraChargeView[];
 }

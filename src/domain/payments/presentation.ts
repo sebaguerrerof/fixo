@@ -1,5 +1,5 @@
 import type { JobPaymentOrderView, JobPaymentState, JobPaymentsView } from "@/domain/entities/job-payment";
-import { calculatePaymentTerms, type PaymentTerms } from "./pricing";
+import { calculatePaymentTerms, calculatePaymentTermsWithRule, type PaymentTerms } from "./pricing";
 import { brand } from "@/design-system/brand";
 
 export type PaymentTone = "ok" | "pending" | "warn";
@@ -33,7 +33,10 @@ export function orderCanBePaid(order: Pick<JobPaymentOrderView, "status" | "revi
 /** Informational Q/F/T for an obligation that has no order yet. Returns null when the amount/policy cannot be shown. */
 export function previewTerms(amountClp: number | null | undefined, policy: JobPaymentsView["policy"]): PaymentTerms | null {
   if (!policy || typeof amountClp !== "number") return null;
-  try { return calculatePaymentTerms(amountClp, policy.feeBasisPoints); } catch { return null; }
+  try {
+    if (policy.feeRule) return calculatePaymentTermsWithRule(amountClp, policy.feeRule);
+    return policy.feeBasisPoints === null ? null : calculatePaymentTerms(amountClp, policy.feeBasisPoints);
+  } catch { return null; }
 }
 
 /** Initial obligation = the single `origin: "initial"` order, if it already exists. */

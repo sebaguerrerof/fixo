@@ -40,3 +40,21 @@ describe("calculatePlatformMargin", () => {
     expect(() => calculatePlatformMargin(5_000, -1)).toThrow(RangeError);
   });
 });
+
+import { calculateFeeWithRule, calculatePaymentTermsWithRule, NEUTRAL_FEE_RULE } from "./pricing";
+
+describe("calculateFeeWithRule (same cases as supabase/tests/17_category_fee_rules.test.sql)", () => {
+  const rule = (o: Partial<{ basisPoints: number; minFeeClp: number; maxFeeClp: number | null; shareCapBp: number; discountBp: number }> = {}) =>
+    ({ basisPoints: 1200, minFeeClp: 2990, maxFeeClp: 25000, shareCapBp: 2500, discountBp: 0, ...o });
+  it("keeps the old rule when nothing else is set", () => { expect(calculateFeeWithRule(25000, { ...NEUTRAL_FEE_RULE, basisPoints: 500 })).toBe(1250); });
+  it("charges the rubro percentage", () => { expect(calculateFeeWithRule(28000, rule())).toBe(3360); });
+  it("lets the minimum win over the launch discount", () => { expect(calculateFeeWithRule(28000, rule({ discountBp: 5000 }))).toBe(2990); });
+  it("applies a real launch discount above the minimum", () => { expect(calculateFeeWithRule(45000, rule({ basisPoints: 1500, discountBp: 5000 }))).toBe(3375); });
+  it("never charges more than the share ceiling of a tiny job", () => { expect(calculateFeeWithRule(1000, rule())).toBe(250); });
+  it("caps big jobs at the maximum fee", () => { expect(calculateFeeWithRule(400000, rule({ basisPoints: 1000 }))).toBe(25000); });
+  it("rounds half up", () => { expect(calculateFeeWithRule(50, { ...NEUTRAL_FEE_RULE, basisPoints: 1500 })).toBe(8); });
+  it("builds the customer total on top of the technician amount", () => {
+    expect(calculatePaymentTermsWithRule(28000, rule({ discountBp: 5000 }))).toMatchObject({ professionalAmountClp: 28000, platformFeeClp: 2990, customerTotalClp: 30990 });
+  });
+  it("rejects an invalid rule", () => { expect(() => calculateFeeWithRule(28000, rule({ shareCapBp: 0 }))).toThrow(RangeError); });
+});

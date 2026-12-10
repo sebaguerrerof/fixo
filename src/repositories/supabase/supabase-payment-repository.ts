@@ -1,5 +1,7 @@
 import { getSupabaseServerClient } from "@/integrations/supabase/server-client";
 import { PaymentConflictError, PaymentForbiddenError, type ClaimedAttempt, type ClaimedInbox, type InboxFinish, type ObservationInput, type ObservationResult, type PaymentWorkerRepository, type PaymentInboxRepository, type PaymentProcessingRepository, type PaymentRateLimiter, type RateLimitDecision, type RateLimitScope, type PaymentRepository, type PrepareInput, type PreparedPayment, type PricingPolicy, type ReservedAttempt } from "@/repositories/contracts/payment-repository";
+import type { FeeRule } from "@/domain/payments/pricing";
+import type { FeeSchedule, PublishFeePolicyInput } from "@/domain/payments/fee-schedule";
 import { parseJobPaymentState, type JobPaymentsView } from "@/domain/entities/job-payment";
 import type { PaymentAdminOverview, FeePolicyVersion } from "@/domain/entities/payment-admin";
 import type { ProposeExtraInput, RespondExtraInput, SetPolicyInput } from "@/repositories/contracts/payment-repository";
@@ -21,7 +23,7 @@ export class SupabasePaymentRepository implements PaymentRepository {
   }
   async prepare(input: PrepareInput): Promise<PreparedPayment> {
     const client = await getSupabaseServerClient();
-    const { data, error } = await client.rpc("payment_prepare", { target_job: input.jobId, target_extra: input.extraChargeId, expected_policy_version: input.expectedPolicyVersion, consent: input.consent, idempotency_key: input.idempotencyKey });
+    const { data, error } = await client.rpc("payment_prepare", { target_job: input.jobId, target_extra: input.extraChargeId, expected_policy_version: input.expectedPolicyVersion, expected_total_clp: input.expectedTotalClp ?? null, consent: input.consent, idempotency_key: input.idempotencyKey });
     if (error) fail(error, "No pudimos preparar el pago"); const r = asRecord(data);
     return { orderId: asString(r.order_id), attemptId: asString(r.attempt_id), commerceOrder: asString(r.commerce_order), attemptState: asString(r.attempt_state),
       professionalAmountClp: asNumber(r.professional_amount_clp), platformFeeClp: asNumber(r.platform_fee_clp), totalClp: asNumber(r.total_clp), policyVersion: asNumber(r.policy_version) };
@@ -33,7 +35,7 @@ export class SupabasePaymentRepository implements PaymentRepository {
   }
   async respondExtra(input: RespondExtraInput): Promise<void> {
     const client = await getSupabaseServerClient();
-    const { error } = await client.rpc("job_extra_respond", { target_extra: input.extraChargeId, decision: input.decision, expected_policy_version: input.expectedPolicyVersion, reason_text: input.reason });
+    const { error } = await client.rpc("job_extra_respond", { target_extra: input.extraChargeId, decision: input.decision, expected_policy_version: input.expectedPolicyVersion, reason_text: input.reason, expected_fee_clp: input.expectedFeeClp ?? null });
     if (error) fail(error, "No pudimos registrar tu respuesta");
   }
   async proposeExtra(input: ProposeExtraInput): Promise<string> {
@@ -50,6 +52,18 @@ export class SupabasePaymentRepository implements PaymentRepository {
     const { data, error } = await client.rpc("payment_policy_set", { expected_version: input.expectedVersion, basis_points: input.basisPoints, change_reason: input.reason });
     if (error) fail(error, "No pudimos actualizar el porcentaje"); const r = asRecord(data);
     return { version: asNumber(r.version), feeBasisPoints: asNumber(r.fee_basis_points) };
+  }
+  async getFeeSchedule(): Promise<FeeSchedule> {
+    const client = await getSupabaseServerClient(); const { data, error } = await client.rpc("admin_payment_fee_schedule");
+    if (error) fail(error, "No pudimos cargar las tarifas"); return mapFeeSchedule(data);
+  }
+  async publishFeePolicy(input: PublishFeePolicyInput): Promise<number> {
+    const client = await getSupabaseServerClient();
+    const { data, error } = await client.rpc("payment_policy_publish", {
+      expected_version: input.expectedVersion, default_basis_points: input.defaultBasisPoints, category_fees: input.categoryFees.map((f) => ({ category_id: f.categoryId, basis_points: f.basisPoints })),
+      min_fee_clp: input.minFeeClp, max_fee_clp: input.maxFeeClp, share_cap_bp: input.shareCapBp, launch_discount_bp: input.launchDiscountBp, launch_until: input.launchUntil, change_reason: input.reason,
+    });
+    if (error) fail(error, "No pudimos publicar las tarifas"); return asNumber(asRecord(data).version);
   }
   async requestReconciliation(attemptId: string): Promise<void> {
     const client = await getSupabaseServerClient(); const { error } = await client.rpc("payment_request_reconciliation", { target_attempt: attemptId });
@@ -74,12 +88,32 @@ export function mapAdminOverview(value: unknown): PaymentAdminOverview {
 
 const nullableNumber = (v: unknown): number | null => (typeof v === "number" ? v : typeof v === "string" && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
 const nullableString = (v: unknown): string | null => (typeof v === "string" ? v : null);
+/** Pure mapper of `public.admin_payment_fee_schedule`. */
+export function mapFeeSchedule(value: unknown): FeeSchedule {
+  const r = asRecord(value), c = asRecord(r.current);
+  return {
+    current: { version: asNumber(c.version), feeBasisPoints: asNumber(c.fee_basis_points), minFeeClp: asNumber(c.min_fee_clp), maxFeeClp: nullableNumber(c.max_fee_clp), shareCapBp: asNumber(c.share_cap_bp),
+      launchDiscountBp: asNumber(c.launch_discount_bp), launchUntil: nullableString(c.launch_until), launchActive: c.launch_active === true, reason: asString(c.reason), createdAt: asString(c.created_at) },
+    categoryFees: asRecords(r.category_fees).map((f) => ({ categoryId: asString(f.category_id), feeBasisPoints: asNumber(f.fee_basis_points) })),
+    categories: asRecords(r.categories).map((k) => ({ id: asString(k.id), name: asString(k.name) })),
+    history: asRecords(r.history).map((h) => ({ version: asNumber(h.version), feeBasisPoints: asNumber(h.fee_basis_points), minFeeClp: asNumber(h.min_fee_clp), maxFeeClp: nullableNumber(h.max_fee_clp),
+      launchDiscountBp: asNumber(h.launch_discount_bp), launchUntil: nullableString(h.launch_until), reason: asString(h.reason), createdAt: asString(h.created_at), categoryFeeCount: asNumber(h.category_fees) })),
+  };
+}
+
+/** `fee_terms` from `job_payments`: only the customer and the admin receive it. */
+export function mapFeeRule(value: unknown): FeeRule | null {
+  if (typeof value !== "object" || value === null) return null;
+  const t = value as Record<string, unknown>, basisPoints = nullableNumber(t.basis_points), minFeeClp = nullableNumber(t.min_fee_clp), shareCapBp = nullableNumber(t.share_cap_bp), discountBp = nullableNumber(t.discount_bp);
+  if (basisPoints === null || minFeeClp === null || shareCapBp === null || discountBp === null) return null;
+  return { basisPoints, minFeeClp, maxFeeClp: nullableNumber(t.max_fee_clp), shareCapBp, discountBp };
+}
 /** Pure mapper of `public.job_payments`.  */
 export function mapJobPayments(value: unknown): JobPaymentsView {
   const r = asRecord(value), policy = asRecord(r.policy);
   return {
     jobId: asString(r.job_id), paymentState: parseJobPaymentState(r.payment_state), environment: "sandbox", sandboxEnabled: r.sandbox_enabled === true,
-    policy: typeof policy.version === "number" ? { version: policy.version, feeBasisPoints: asNumber(policy.fee_basis_points) } : null,
+    policy: typeof policy.version === "number" ? { version: policy.version, feeBasisPoints: nullableNumber(policy.fee_basis_points), feeRule: mapFeeRule(policy.fee_terms) } : null,
     unpaidExtras: r.unpaid_extras === true,
     orders: asRecords(r.orders).map((o) => ({
       id: asString(o.id), origin: o.origin === "extra" ? "extra" : "initial", extraChargeId: nullableString(o.extra_charge_id), status: asString(o.status), review: o.review === true,

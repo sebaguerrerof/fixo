@@ -22,7 +22,7 @@ export async function startPayment(input: unknown): Promise<StartPaymentResult> 
   const raw = typeof input === "object" && input !== null ? input as Record<string, unknown> : {};
   try {
     const result = await getPaymentService().startCheckout({
-      jobId: raw.jobId as string, extraChargeId: (raw.extraChargeId ?? null) as string | null, expectedPolicyVersion: raw.expectedPolicyVersion as number,
+      jobId: raw.jobId as string, extraChargeId: (raw.extraChargeId ?? null) as string | null, expectedPolicyVersion: raw.expectedPolicyVersion as number, expectedTotalClp: typeof raw.expectedTotalClp === "number" ? raw.expectedTotalClp : undefined,
       consent: raw.consent as true, idempotencyKey: typeof raw.idempotencyKey === "string" ? raw.idempotencyKey : randomUUID(),
     }, { id: user.id, email: user.email });
     revalidatePath("/cliente/trabajos"); if (typeof raw.jobId === "string") revalidatePath("/cliente/trabajos/" + raw.jobId);
@@ -41,7 +41,7 @@ export async function startPayment(input: unknown): Promise<StartPaymentResult> 
 }
 
 export type RespondExtraResult = { readonly ok: boolean; readonly message: string };
-const respondInput = z.object({ extraChargeId: z.string().uuid(), decision: z.enum(["accepted", "rejected"]), expectedPolicyVersion: z.number().int().positive().nullable(), reason: z.string().trim().max(1000).nullable().optional(), jobId: z.string().uuid() })
+const respondInput = z.object({ extraChargeId: z.string().uuid(), decision: z.enum(["accepted", "rejected"]), expectedPolicyVersion: z.number().int().positive().nullable(), expectedFeeClp: z.number().int().nonnegative().optional(), reason: z.string().trim().max(1000).nullable().optional(), jobId: z.string().uuid() })
   .refine((v) => v.decision === "rejected" || v.expectedPolicyVersion !== null);
 
 /** Customer-only. Accepting records the financial consent for the displayed policy version; the DB rejects a stale version. */
@@ -49,9 +49,9 @@ export async function respondExtraCharge(input: unknown): Promise<RespondExtraRe
   const user = await getServerAuthenticatedUser(); if (!user) return { ok: false, message: "Inicia sesión antes de continuar." };
   if (user.role !== "customer") return { ok: false, message: "Sólo el cliente del trabajo puede responder un adicional." };
   const parsed = respondInput.safeParse(input); if (!parsed.success) return { ok: false, message: "Revisa los datos de tu respuesta." };
-  const { extraChargeId, decision, expectedPolicyVersion, reason, jobId } = parsed.data;
+  const { extraChargeId, decision, expectedPolicyVersion, expectedFeeClp, reason, jobId } = parsed.data;
   try {
-    await getPaymentRepository().respondExtra({ extraChargeId, decision, expectedPolicyVersion: decision === "accepted" ? expectedPolicyVersion : null, reason: reason || null });
+    await getPaymentRepository().respondExtra({ extraChargeId, decision, expectedPolicyVersion: decision === "accepted" ? expectedPolicyVersion : null, expectedFeeClp: decision === "accepted" ? expectedFeeClp ?? null : null, reason: reason || null });
     for (const root of ["/cliente/trabajos", "/tecnico/trabajos", "/admin/trabajos"]) { revalidatePath(root); revalidatePath(root + "/" + jobId); }
     return { ok: true, message: decision === "accepted" ? "Adicional aceptado. Ya puedes pagarlo desde el detalle del trabajo." : "Adicional rechazado. No genera ninguna deuda." };
   } catch (error) {
@@ -88,6 +88,27 @@ export async function updateFeePolicy(input: unknown): Promise<RespondExtraResul
   } catch (error) {
     if (error instanceof PaymentConflictError || error instanceof PaymentForbiddenError) return { ok: false, message: error.message };
     return { ok: false, message: "No pudimos actualizar el porcentaje. Actualiza la página antes de reintentar." };
+  }
+}
+
+const publishInput = z.object({
+  expectedVersion: z.number().int().positive(), defaultBasisPoints: z.number().int().min(0).max(2000),
+  categoryFees: z.array(z.object({ categoryId: z.string().min(1).max(60), basisPoints: z.number().int().min(0).max(2000) })).max(50),
+  minFeeClp: z.number().int().min(0).max(1_000_000), maxFeeClp: z.number().int().min(1).max(10_000_000).nullable(), shareCapBp: z.number().int().min(100).max(10_000),
+  launchDiscountBp: z.number().int().min(0).max(10_000), launchUntil: z.string().datetime().nullable(), reason: z.string().trim().min(10).max(1000),
+}).refine((v) => v.maxFeeClp === null || v.maxFeeClp >= v.minFeeClp).refine((v) => v.launchDiscountBp === 0 || v.launchUntil !== null);
+
+/** Superadmin only (the DB enforces it again). Publishes the next fee-schedule version; it affects NEW orders only. */
+export async function publishFeePolicy(input: unknown): Promise<RespondExtraResult> {
+  const user = await getServerAuthenticatedUser(); if (!user) return { ok: false, message: "Inicia sesión antes de continuar." };
+  if (user.role !== "superadmin") return { ok: false, message: "Sólo un superadministrador puede cambiar las tarifas." };
+  const parsed = publishInput.safeParse(input); if (!parsed.success) return { ok: false, message: "Revisa los valores: porcentajes entre 0 % y 20 %, tarifa máxima mayor que la mínima, fecha de término si hay descuento y un motivo de al menos 10 caracteres." };
+  try {
+    await getPaymentRepository().publishFeePolicy(parsed.data); revalidatePath("/admin/comisiones"); revalidatePath("/admin/configuracion");
+    return { ok: true, message: "Tarifas publicadas. Se aplican sólo a órdenes nuevas; las existentes conservan su desglose." };
+  } catch (error) {
+    if (error instanceof PaymentConflictError || error instanceof PaymentForbiddenError) return { ok: false, message: error.message };
+    return { ok: false, message: "No pudimos publicar las tarifas. Actualiza la página antes de reintentar." };
   }
 }
 

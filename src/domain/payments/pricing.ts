@@ -37,3 +37,35 @@ export function calculatePlatformMargin(platformFeeClp: number, flowCostClp: num
   if (!Number.isSafeInteger(flowCostClp) || flowCostClp < 0) throw new RangeError("Coste Flow inválido");
   return { status: "confirmed", marginClp: platformFeeClp - flowCostClp };
 }
+
+/**
+ * Regla de tarifa de servicio de una orden (misma aritmética que `private.payment_fee_rule_clp`).
+ * F = mín(tope sobre Q, tarifa máxima, máx(tarifa mínima, % con descuento de lanzamiento)). El cliente la paga encima de Q; el técnico recibe Q completo.
+ */
+export interface FeeRule {
+  readonly basisPoints: number;
+  readonly minFeeClp: number;
+  readonly maxFeeClp: number | null;
+  /** Tope de la tarifa como parte de Q, en puntos base (2.500 = 25 %). */
+  readonly shareCapBp: number;
+  /** Descuento de lanzamiento vigente, en puntos base (5.000 = 50 %). 0 cuando no hay o ya terminó. */
+  readonly discountBp: number;
+}
+
+export const NEUTRAL_FEE_RULE: Omit<FeeRule, "basisPoints"> = Object.freeze({ minFeeClp: 0, maxFeeClp: null, shareCapBp: 10_000, discountBp: 0 });
+
+export function calculateFeeWithRule(professionalAmountClp: number, rule: FeeRule): number {
+  assertAmount(professionalAmountClp);
+  const ints = [rule.basisPoints, rule.minFeeClp, rule.shareCapBp, rule.discountBp];
+  if (!ints.every(Number.isSafeInteger) || (rule.maxFeeClp !== null && !Number.isSafeInteger(rule.maxFeeClp))) throw new RangeError("Regla de tarifa inválida");
+  if (rule.basisPoints < 0 || rule.basisPoints > 2_000 || rule.minFeeClp < 0 || rule.shareCapBp < 100 || rule.shareCapBp > 10_000 || rule.discountBp < 0 || rule.discountBp > 10_000) throw new RangeError("Regla de tarifa inválida");
+  const base = Math.floor((professionalAmountClp * rule.basisPoints + 5_000) / 10_000);
+  const discounted = Math.floor((base * (10_000 - rule.discountBp) + 5_000) / 10_000);
+  const shareCap = Math.floor((professionalAmountClp * rule.shareCapBp + 5_000) / 10_000);
+  return Math.min(shareCap, rule.maxFeeClp ?? Number.MAX_SAFE_INTEGER, Math.max(rule.minFeeClp, discounted));
+}
+
+export function calculatePaymentTermsWithRule(professionalAmountClp: number, rule: FeeRule): PaymentTerms {
+  const platformFeeClp = calculateFeeWithRule(professionalAmountClp, rule);
+  return Object.freeze({ professionalAmountClp, platformFeeClp, customerTotalClp: professionalAmountClp + platformFeeClp, feeBasisPoints: rule.basisPoints });
+}
