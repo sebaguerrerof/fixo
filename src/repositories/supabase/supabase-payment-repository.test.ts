@@ -12,7 +12,8 @@ import { SupabasePaymentProcessingRepository, SupabasePaymentRepository, mapAdmi
 import { PaymentConflictError, PaymentForbiddenError } from "@/repositories/contracts/payment-repository";
 
 /** Contract check against the migration: parameter names of every RPC the repository calls. */
-const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261110140000_flow_sandbox_payments.sql"), "utf8");
+// The newest migration comes first: it redefines payment_prepare / job_extra_respond with the confirmation parameters.
+const sql = ["20261214090000_category_fee_rules.sql", "20261110140000_flow_sandbox_payments.sql"].map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8")).join("\n");
 function signature(name: string): { all: string[]; required: string[] } {
   const m = new RegExp(`create function public\\.${name}\\(([\\s\\S]*?)\\)\\s*returns`, "i").exec(sql);
   if (!m) throw new Error(`RPC ${name} no existe en la migración`);
@@ -124,5 +125,27 @@ describe("administrative RPCs (Sprint 05 stage 5, step C)", () => {
     expect(o.history).toHaveLength(2); expect(o.history[1].authorName).toBeNull(); expect(o.pending[0]).toMatchObject({ costPending: true, exhausted: true, lastCheckedAt: null, checkCount: 10 });
     expect(o.reviews[0].reason).toBe("duplicate_payment"); expect(o.quarantinedInbox).toBe(3);
     expect(mapAdminOverview(null)).toEqual({ policy: null, history: [], pending: [], reviews: [], quarantinedInbox: 0, sandboxAccounts: [] });
+  });
+});
+
+import { mapFeeSchedule } from "./supabase-payment-repository";
+describe("fee rules in the read models", () => {
+  const base = { job_id: "j", payment_state: "not_enabled", sandbox_enabled: true, unpaid_extras: false, orders: [], extras: [] };
+  it("the customer receives the rule of the job's rubro", () => {
+    const v = mapJobPayments({ ...base, policy: { version: 2, fee_basis_points: 1000, fee_terms: { basis_points: 1200, min_fee_clp: 2990, max_fee_clp: 25000, share_cap_bp: 2500, discount_bp: 5000 } } });
+    expect(v.policy).toEqual({ version: 2, feeBasisPoints: 1000, feeRule: { basisPoints: 1200, minFeeClp: 2990, maxFeeClp: 25000, shareCapBp: 2500, discountBp: 5000 } });
+  });
+  it("the technician receives no percentage and no rule", () => {
+    const v = mapJobPayments({ ...base, policy: { version: 2, fee_basis_points: null, fee_terms: null } });
+    expect(v.policy).toEqual({ version: 2, feeBasisPoints: null, feeRule: null });
+  });
+  it("an incomplete rule is ignored instead of guessed", () => {
+    expect(mapJobPayments({ ...base, policy: { version: 2, fee_basis_points: 1000, fee_terms: { basis_points: 1200 } } }).policy?.feeRule).toBeNull();
+  });
+  it("maps the admin fee schedule", () => {
+    const s = mapFeeSchedule({ current: { version: 2, fee_basis_points: 1000, min_fee_clp: 2990, max_fee_clp: null, share_cap_bp: 2500, launch_discount_bp: 5000, launch_until: "2027-03-01T00:00:00Z", launch_active: true, reason: "r", created_at: "2026-12-14" },
+      category_fees: [{ category_id: "gasfiteria", fee_basis_points: 1200 }], categories: [{ id: "gasfiteria", name: "Gasfitería" }], history: [] });
+    expect(s.current).toMatchObject({ version: 2, maxFeeClp: null, launchActive: true });
+    expect(s.categoryFees).toEqual([{ categoryId: "gasfiteria", feeBasisPoints: 1200 }]);
   });
 });

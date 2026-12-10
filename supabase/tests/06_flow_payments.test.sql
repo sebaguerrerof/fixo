@@ -8,17 +8,17 @@ select plan(134);
 
 -- ------------------------------------------------------------------ 1. structure and privileges
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private' and c.relkind='r'
- and c.relname=any(array['payment_pricing_policies','job_extra_charges','payment_orders','payment_attempts','payment_events','payment_inbox','payment_rate_limits','payment_sandbox_accounts','payment_sandbox_account_events'])),9,'financial tables exist in the private schema');
+ and c.relname=any(array['payment_pricing_policies','payment_category_fees','job_extra_charges','payment_orders','payment_attempts','payment_events','payment_inbox','payment_rate_limits','payment_sandbox_accounts','payment_sandbox_account_events'])),10,'financial tables exist in the private schema');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private' and c.relrowsecurity
- and c.relname=any(array['payment_pricing_policies','job_extra_charges','payment_orders','payment_attempts','payment_events','payment_inbox','payment_rate_limits','payment_sandbox_accounts','payment_sandbox_account_events'])),9,'RLS is enabled on every financial table');
-select is((select count(*)::int from unnest(array['payment_pricing_policies','job_extra_charges','payment_orders','payment_attempts','payment_events','payment_inbox','payment_rate_limits','payment_sandbox_accounts','payment_sandbox_account_events']) t
+ and c.relname=any(array['payment_pricing_policies','payment_category_fees','job_extra_charges','payment_orders','payment_attempts','payment_events','payment_inbox','payment_rate_limits','payment_sandbox_accounts','payment_sandbox_account_events'])),10,'RLS is enabled on every financial table');
+select is((select count(*)::int from unnest(array['payment_pricing_policies','payment_category_fees','job_extra_charges','payment_orders','payment_attempts','payment_events','payment_inbox','payment_rate_limits','payment_sandbox_accounts','payment_sandbox_account_events']) t
  cross join unnest(array['anon','authenticated','service_role']) r cross join unnest(array['SELECT','INSERT','UPDATE','DELETE']) p
  where has_table_privilege(r,'private.'||t,p)),0,'no role has direct DML or SELECT on any financial table');
-select is((select count(*)::int from unnest(array['payment_policy_current()','payment_policy_set(integer,integer,text)','payment_prepare(uuid,uuid,integer,boolean,uuid)','job_extra_propose(uuid,uuid,text,bigint)',
- 'job_extra_respond(uuid,text,integer,text)','job_payments(uuid)','payment_request_reconciliation(uuid)','payment_admin_overview()','payment_enable_sandbox_job(uuid,integer,text)','payment_sandbox_account_set(uuid,boolean,text)']) f
+select is((select count(*)::int from unnest(array['payment_policy_current()','payment_policy_set(integer,integer,text)','payment_prepare(uuid,uuid,integer,boolean,uuid,bigint)','job_extra_propose(uuid,uuid,text,bigint)',
+ 'job_extra_respond(uuid,text,integer,text,bigint)','job_payments(uuid)','payment_request_reconciliation(uuid)','payment_admin_overview()','payment_enable_sandbox_job(uuid,integer,text)','payment_sandbox_account_set(uuid,boolean,text)']) f
  where has_function_privilege('authenticated','public.'||f,'EXECUTE')),10,'authenticated can run the 10 user-facing payment RPCs');
-select is((select count(*)::int from unnest(array['payment_policy_current()','payment_policy_set(integer,integer,text)','payment_prepare(uuid,uuid,integer,boolean,uuid)','job_extra_propose(uuid,uuid,text,bigint)',
- 'job_extra_respond(uuid,text,integer,text)','job_payments(uuid)','payment_request_reconciliation(uuid)','payment_admin_overview()','payment_enable_sandbox_job(uuid,integer,text)','payment_sandbox_account_set(uuid,boolean,text)']) f
+select is((select count(*)::int from unnest(array['payment_policy_current()','payment_policy_set(integer,integer,text)','payment_prepare(uuid,uuid,integer,boolean,uuid,bigint)','job_extra_propose(uuid,uuid,text,bigint)',
+ 'job_extra_respond(uuid,text,integer,text,bigint)','job_payments(uuid)','payment_request_reconciliation(uuid)','payment_admin_overview()','payment_enable_sandbox_job(uuid,integer,text)','payment_sandbox_account_set(uuid,boolean,text)']) f
  cross join unnest(array['anon','service_role']) r where has_function_privilege(r,'public.'||f,'EXECUTE')),0,'anon and the worker cannot run user-facing payment RPCs');
 select is((select count(*)::int from unnest(array['payment_attempt_begin_create(uuid)','payment_attempt_set_checkout(uuid,bigint,bytea,text)','payment_attempt_mark_ambiguous(uuid,text)','payment_attempt_mark_failed(uuid,text)',
  'payment_attempt_checkout(uuid,uuid)','payment_inbox_receive(text,bytea,text)','payment_inbox_claim()','payment_inbox_finish(uuid,uuid,text,integer,text)','payment_attempt_claim_due()',

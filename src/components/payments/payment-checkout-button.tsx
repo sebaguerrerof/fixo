@@ -16,7 +16,7 @@ export function PaymentCheckoutButton({ jobId, extraChargeId, policyVersion, pro
   return <form className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={async (event) => {
     event.preventDefault(); if (pending) return; setPending(true); setMessage(null);
     try {
-      const result = await startPayment({ jobId, extraChargeId, expectedPolicyVersion: policyVersion, consent: true, idempotencyKey: key.current });
+      const result = await startPayment({ jobId, extraChargeId, expectedPolicyVersion: policyVersion, expectedTotalClp: totalClp, consent: true, idempotencyKey: key.current });
       if (result.ok) {
         // Defense in depth: the DB already refuses a stale policy version, but never open a checkout whose total differs from the consented one.
         if (result.totalClp !== totalClp) { setMessage("El total cambió. Actualiza la página, revisa el nuevo desglose y confirma nuevamente."); return; }

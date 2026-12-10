@@ -22,7 +22,7 @@ export class PaymentRejectedError extends Error {
 }
 
 const startInput = z.object({
-  jobId: z.string().uuid(), extraChargeId: z.string().uuid().nullable(), expectedPolicyVersion: z.number().int().positive(),
+  jobId: z.string().uuid(), extraChargeId: z.string().uuid().nullable(), expectedPolicyVersion: z.number().int().positive(), expectedTotalClp: z.number().int().positive().optional(),
   consent: z.literal(true), idempotencyKey: z.string().uuid(),
 });
 export type StartCheckoutInput = z.input<typeof startInput>;

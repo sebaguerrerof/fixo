@@ -17,7 +17,7 @@ export function ExtraChargeResponse({ jobId, extraChargeId, policyVersion, profe
   async function respond(decision: "accepted" | "rejected") {
     if (pending) return; setPending(true);
     try {
-      const r = await respondExtraCharge({ jobId, extraChargeId, decision, expectedPolicyVersion: decision === "accepted" ? policyVersion : null, reason: decision === "rejected" ? reason : null });
+      const r = await respondExtraCharge({ jobId, extraChargeId, decision, expectedPolicyVersion: decision === "accepted" ? policyVersion : null, ...(decision === "accepted" ? { expectedFeeClp: platformFeeClp } : {}), reason: decision === "rejected" ? reason : null });
       setMessage({ ok: r.ok, text: r.message }); if (r.ok) window.location.reload();
     } catch { setMessage({ ok: false, text: "No se confirmó la respuesta. Actualiza la página antes de reintentar." }); } finally { setPending(false); }
   }

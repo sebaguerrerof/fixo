@@ -11,7 +11,7 @@ import { formatBasisPoints, percentToBasisPoints, previewTerms } from "@/domain/
 export function FeePolicyForm({ version, basisPoints }: { readonly version: number; readonly basisPoints: number }) {
   const id = useId();
   const [percent, setPercent] = useState(formatBasisPoints(basisPoints).replace(" %", "")), [reason, setReason] = useState(""), [pending, setPending] = useState(false), [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const bp = percentToBasisPoints(percent), preview = bp === null ? null : previewTerms(100000, { version, feeBasisPoints: bp });
+  const bp = percentToBasisPoints(percent), preview = bp === null ? null : previewTerms(100000, { version, feeBasisPoints: bp, feeRule: null });
   return <form className="space-y-4 rounded-lg border border-border bg-card p-4" onSubmit={async (event) => {
     event.preventDefault(); if (pending || bp === null) return; setPending(true);
     try { const r = await updateFeePolicy({ expectedVersion: version, basisPoints: bp, reason }); setResult({ ok: r.ok, text: r.message }); if (r.ok) window.location.reload(); }

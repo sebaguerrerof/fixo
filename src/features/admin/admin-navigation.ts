@@ -14,5 +14,6 @@ export const adminNavigation = [
   { href: "/admin/requisitos", label: "Requisitos por rubro" },
   { href: "/admin/reportes", label: "Reportes" },
   { href: "/admin/audit-log", label: "Audit log" },
+  { href: "/admin/comisiones", label: "Comisiones" },
   { href: "/admin/configuracion", label: "Configuración" },
 ] as const;

@@ -1,4 +1,5 @@
 import type { JobPaymentOrderView, JobPaymentsView } from "@/domain/entities/job-payment";
+import { TECHNICIAN_FEE_STATEMENT } from "@/domain/payments/fee-schedule";
 import { describeOrder, initialOrder, jobAcceptsNewPayments, orderCanBePaid, orderForExtra, previewTerms } from "@/domain/payments/presentation";
 import { loadJobPayments } from "@/services/payments/payment-read-service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,6 +60,7 @@ export async function JobPaymentsPanel({ jobId, jobStatus, role, snapshotPriceCl
   const initialCheckout = role === "customer" && canPay && Boolean(preview && view.policy);
   return <Card><CardHeader><CardTitle>Pagos (Sandbox)</CardTitle></CardHeader><CardContent className="space-y-4 break-words">
     <SandboxNotice audience={role} />
+    {role === "technician" ? <p className="rounded-lg bg-muted/60 p-3 text-sm font-medium leading-6">{TECHNICIAN_FEE_STATEMENT}</p> : null}
     <p className="text-sm text-muted-foreground">Sólo una verificación autenticada con el proveedor acredita un pago; volver desde el checkout no lo confirma.</p>
     {initial ? <Order order={initial} label="Pago inicial" role={role} jobId={jobId} canPay={canPay} />
       : <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold">Pago inicial</h3><p className="font-semibold text-warning-soft-foreground ">Pendiente de pago</p>
