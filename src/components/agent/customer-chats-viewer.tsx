@@ -23,7 +23,7 @@ export function mergeChats(fresh: readonly CustomerChatSummary[], older: readonl
   return [...fresh, ...older.filter((c) => !seen.has(c.id))].sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
 }
 
-export function CustomerChatsViewer({ initialChats, pageSize }: { readonly initialChats: readonly CustomerChatSummary[]; readonly pageSize: number }) {
+export function CustomerChatsViewer({ initialChats, pageSize, focusId = null }: { readonly initialChats: readonly CustomerChatSummary[]; readonly pageSize: number; readonly focusId?: string | null }) {
   const [chats, setChats] = useState<CustomerChatSummary[]>([...initialChats]);
   const [hasMore, setHasMore] = useState(initialChats.length >= pageSize);
   const [selected, setSelected] = useState<string | null>(null);
@@ -63,10 +63,13 @@ export function CustomerChatsViewer({ initialChats, pageSize }: { readonly initi
 
   useEffect(() => { transcript.current?.scrollTo({ top: transcript.current.scrollHeight }); }, [bubbles]);
 
-  function open(id: string) {
+  const open = useCallback((id: string) => {
     selectedRef.current = id; setSelected(id); setBubbles([]); setError(null);
     void refreshChat(id, false);
-  }
+  }, [refreshChat]);
+
+  // Opened from the statistics tab: jump straight to that conversation.
+  useEffect(() => { if (focusId) open(focusId); }, [focusId, open]);
 
   async function loadMore() {
     const last = chats.at(-1);

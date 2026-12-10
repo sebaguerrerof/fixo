@@ -713,3 +713,17 @@ Aviso del chat actualizado: "si iniciaste sesión, quedan asociadas a tu cuenta"
 Validación local: 857 pruebas Vitest, 473 pgTAP, lint, tsc y build.
 
 Pendiente: autorización para push/PR/merge, migración en producción y deploy; decidir si se borran las conversaciones de prueba con acentos dañados.
+
+## 2026-12-09 · Chat de clientes: estadísticas (rama feat/chat-stats, sin publicar)
+
+Pedido directo del propietario, fuera de docs/ai/PLAN.md: en /admin/conversaciones, además de los chats, estadísticas con preguntas frecuentes, rubros más buscados, métricas y preguntas que el agente no pudo resolver.
+
+Qué hace: pestañas "Conversaciones" y "Estadísticas" (solo superadmin). Estadísticas con período de 7, 14 o 30 días: conversaciones (y cuántas con sesión), mensajes, consultas al catálogo, preguntas sin resolver y su porcentaje, mensajes por día, rubros y comunas más buscados, preguntas más frecuentes (se agrupan ignorando mayúsculas, tildes y signos) y temas más mencionados (palabras). Desde una pregunta se abre su conversación. Se refresca cada 60 s con la pestaña visible.
+
+Cómo se sabe qué no se resolvió: el agente tiene una herramienta nueva, registrar_pregunta_sin_respuesta (pregunta resumida y motivo: sin_politica, fuera_de_alcance, dato_no_disponible u otro); no cambia nada en la plataforma, la llamada queda guardada en la conversación y se cuenta. Depende de que el modelo la use: puede no registrar algunas o registrar de más; conviene revisar con conversaciones reales y ajustar la instrucción en customer-prompt.ts. El agrupamiento de preguntas es textual (sin IA); preguntas con otras palabras no se unen.
+
+Base de datos (migración 20261213090000_admin_customer_chat_stats.sql): admin_customer_chat_stats(period_days 1–30), solo lectura y solo superadmin; usa hora de Chile para los días.
+
+Validación local: Vitest, pgTAP (15 nuevas, 488 en total), lint, tsc y build. No visto en navegador.
+
+Pendiente: autorización para push/PR/merge, migración en producción y deploy. Las 3 conversaciones de prueba con acentos dañados se dejan vencer a los 30 días (decisión del propietario).

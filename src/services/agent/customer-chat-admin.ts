@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 
 import { customerChatMessageSchema, parseCustomerChatSummaries, toCustomerTranscript, type CustomerChatBubble, type CustomerChatSummary } from "@/domain/agent/customer-chat-transcript";
+import { parseCustomerChatStats, type CustomerChatStats, type StatsPeriod } from "@/domain/agent/customer-chat-stats";
 import { getSupabaseServerClient } from "@/integrations/supabase/server-client";
 
 /** Read-only, with the signed-in superadmin's session: the database re-checks the role on every call. */
@@ -24,3 +25,9 @@ export async function readCustomerChat(id: string): Promise<CustomerChatBubble[]
 }
 
 export const beforeSchema = z.string().datetime({ offset: true }).optional();
+
+export async function loadCustomerChatStats(days: StatsPeriod): Promise<CustomerChatStats> {
+  const stats = parseCustomerChatStats(await rpc("admin_customer_chat_stats", { period_days: days }));
+  if (!stats) throw new Error("failed");
+  return stats;
+}

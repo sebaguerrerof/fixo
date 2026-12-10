@@ -119,6 +119,31 @@ describe("CustomerAgent", () => {
     expect(String(results[0]?.content)).toContain("gasfiteria");
   });
 
+  it("logs an unresolved question as a tool call and tells the model to answer honestly", async () => {
+    const { model, requests } = scriptedModel([
+      reply([toolUse("toolu_1", { pregunta: "¿Hacen descuentos por volumen?", motivo: "sin_politica" }, "registrar_pregunta_sin_respuesta")], "tool_use"),
+      reply([text("No tengo esa información.")], "end_turn"),
+    ]);
+    const { appended } = fakeRepository();
+    const repo = fakeRepository();
+    await collect(new CustomerAgent({ model, modelId: "m", repository: repo.repository, catalog: catalog() }));
+    const results = requests[1]?.messages.at(-1)?.content as Anthropic.ToolResultBlockParam[];
+    expect(results[0]).not.toMatchObject({ is_error: true });
+    expect(String(results[0]?.content)).toContain("honestidad");
+    // The stored assistant turn keeps the tool call, which is what the admin statistics count.
+    expect(JSON.stringify(repo.appended[1]?.content)).toContain("registrar_pregunta_sin_respuesta");
+    expect(appended).toHaveLength(0);
+  });
+
+  it("refuses a malformed unresolved-question record", async () => {
+    const { model, requests } = scriptedModel([
+      reply([toolUse("toolu_1", { pregunta: "x", motivo: "inventado" }, "registrar_pregunta_sin_respuesta")], "tool_use"),
+      reply([text("ok")], "end_turn"),
+    ]);
+    await collect(new CustomerAgent({ model, modelId: "m", repository: fakeRepository().repository, catalog: catalog() }));
+    expect((requests[1]?.messages.at(-1)?.content as Anthropic.ToolResultBlockParam[])[0]).toMatchObject({ is_error: true });
+  });
+
   it("stops the tool loop after the maximum number of model calls", async () => {
     const loop = Array.from({ length: MAX_CUSTOMER_MODEL_CALLS + 1 }, (_, i) => reply([toolUse(`toolu_${i}`, { rubro: "", comuna: "" })], "tool_use"));
     const { model, requests } = scriptedModel(loop);
@@ -147,9 +172,9 @@ describe("CustomerAgent", () => {
 });
 
 describe("customer agent setup", () => {
-  it("exposes one read-only strict tool", () => {
-    expect(CUSTOMER_TOOLS.map((t) => t.name)).toEqual(["consultar_catalogo"]);
-    expect(CUSTOMER_TOOLS[0]).toMatchObject({ strict: true, input_schema: { additionalProperties: false } });
+  it("exposes two strict tools that change nothing about the visitor or the platform", () => {
+    expect(CUSTOMER_TOOLS.map((t) => t.name)).toEqual(["consultar_catalogo", "registrar_pregunta_sin_respuesta"]);
+    for (const tool of CUSTOMER_TOOLS) expect(tool).toMatchObject({ strict: true, input_schema: { additionalProperties: false } });
   });
 
   it("keeps the base prompt stable and tells the agent how to treat visitor text", () => {
