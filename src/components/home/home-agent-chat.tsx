@@ -111,7 +111,7 @@ export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: 
       <Button aria-label="Enviar" className="rounded-full" disabled={!input.trim() || busy} loading={busy} size="icon" type="submit">{busy ? null : <ArrowUp aria-hidden="true" className="size-5" />}</Button>
     </form>
   );
-  const notice = <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">Las conversaciones se guardan 30 días para mejorar el servicio. No escribas datos personales (dirección, teléfono, tarjetas). <Link className="underline underline-offset-4" href="/privacidad">Privacidad</Link></p>;
+  const notice = <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">Las conversaciones se guardan 30 días para mejorar el servicio; si iniciaste sesión, quedan asociadas a tu cuenta. No escribas datos personales (dirección, teléfono, tarjetas). <Link className="underline underline-offset-4" href="/privacidad">Privacidad</Link></p>;
   const errorBox = error ? <div aria-live="polite" className="mb-3"><Alert tone="danger">{error}</Alert></div> : null;
 
   return (

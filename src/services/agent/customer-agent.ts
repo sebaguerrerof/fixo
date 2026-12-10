@@ -60,7 +60,7 @@ export class CustomerAgent {
   constructor(private readonly deps: CustomerAgentDeps) {}
 
   /** One visitor turn: stores it, loops over tool calls and streams the answer. Anonymous: nothing links the session to a person. */
-  async *run(input: { readonly sessionId: string | null; readonly message: string }): AsyncGenerator<CustomerEvent> {
+  async *run(input: { readonly sessionId: string | null; readonly message: string; readonly visitorId?: string | null }): AsyncGenerator<CustomerEvent> {
     const { repository } = this.deps;
     let sessionId = input.sessionId;
     let history: Anthropic.MessageParam[];
@@ -69,6 +69,8 @@ export class CustomerAgent {
       if (!sessionId) { sessionId = await repository.startSession(); history = []; yield { type: "session", id: sessionId }; }
       else history = replayableHistory(await repository.messages(sessionId));
       policies = await repository.approvedPolicies();
+      // Best effort: who is asking is for the admin to see; it must never block the answer.
+      if (input.visitorId) await repository.linkVisitor(sessionId, input.visitorId).catch(() => undefined);
       const content: Anthropic.ContentBlockParam[] = [{ type: "text", text: input.message }];
       await repository.append(sessionId, "user", content);
       history.push({ role: "user", content });
