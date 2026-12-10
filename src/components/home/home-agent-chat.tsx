@@ -30,7 +30,7 @@ export function readStored(raw: string | null): Stored | null {
   } catch { return null; }
 }
 
-const toolActivity: Record<string, string> = { consultar_catalogo: "Buscando técnicos…" };
+const toolActivity: Record<string, string> = { consultar_catalogo: "Buscando técnicos…", registrar_pregunta_sin_respuesta: "Pensando…" };
 
 /** Home page assistant: ChatGPT/Claude-like. Empty state centered with suggestions; once started, messages scroll and the composer sits at the bottom. */
 export function HomeAgentChat({ brandName, suggestions }: { readonly brandName: string; readonly suggestions: readonly string[] }) {

@@ -24,6 +24,10 @@ export const MAX_CUSTOMER_MODEL_CALLS = 4;
 export const MAX_CUSTOMER_MESSAGE_LENGTH = 1000;
 const MAX_OUTPUT_TOKENS = 1500;
 
+/** The call itself is the record: its input is stored with the conversation and counted in the admin statistics. */
+export const UNRESOLVED_TOOL = "registrar_pregunta_sin_respuesta";
+export const UNRESOLVED_REASONS = ["sin_politica", "fuera_de_alcance", "dato_no_disponible", "otro"] as const;
+
 export const CUSTOMER_TOOLS: Anthropic.Tool[] = [
   {
     name: "consultar_catalogo",
@@ -39,9 +43,24 @@ export const CUSTOMER_TOOLS: Anthropic.Tool[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: UNRESOLVED_TOOL,
+    description: "Registra una pregunta del visitante que NO pudiste resolver bien (no hay política aprobada, está fuera de alcance o falta un dato) para que el equipo la revise y cree una política. Úsala siempre que ocurra, y después responde al visitante con honestidad.",
+    strict: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        pregunta: { type: "string", description: "La pregunta del visitante resumida en una frase, sin datos personales. Máximo 200 caracteres." },
+        motivo: { type: "string", enum: [...UNRESOLVED_REASONS], description: "sin_politica: no hay política aprobada para eso. fuera_de_alcance: no corresponde al asistente. dato_no_disponible: falta información en el catálogo. otro." },
+      },
+      required: ["pregunta", "motivo"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 const catalogInput = z.object({ rubro: z.string().max(80), comuna: z.string().max(80) });
+const unresolvedInput = z.object({ pregunta: z.string().trim().min(3).max(200), motivo: z.enum(UNRESOLVED_REASONS) });
 
 export function customerErrorMessage(error: unknown): string {
   if (error instanceof CustomerChatError) {
@@ -124,6 +143,11 @@ export class CustomerAgent {
   }
 
   private async execute(call: Anthropic.ToolUseBlock): Promise<{ content: string; isError?: boolean }> {
+    if (call.name === UNRESOLVED_TOOL) {
+      return unresolvedInput.safeParse(call.input).success
+        ? { content: "Registrado para el equipo. Responde al visitante con honestidad que no tienes esa información y sugiere el camino dentro de la plataforma." }
+        : { isError: true, content: "Pregunta o motivo inválidos." };
+    }
     if (call.name !== "consultar_catalogo") return { isError: true, content: `Herramienta desconocida: ${call.name}.` };
     try {
       const parsed = catalogInput.safeParse(call.input);
