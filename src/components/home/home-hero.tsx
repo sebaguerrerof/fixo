@@ -14,7 +14,7 @@ function hasStoredConversation(): boolean {
 
 /**
  * Home hero with two clear paths: talk to the assistant (the chat opens in place, ChatGPT/Claude-like) or apply as a technician.
- * A conversation already started in this tab, or a /#chat link, reopens the chat directly.
+ * A conversation already started in this tab turns the button into "Seguir la conversación"; only a /#chat link opens the chat on load.
  */
 export function HomeHero({ brandName, suggestions }: { readonly brandName: string; readonly suggestions: readonly string[] }) {
   const [open, setOpen] = useState(false);
@@ -24,9 +24,10 @@ export function HomeHero({ brandName, suggestions }: { readonly brandName: strin
   const returned = useRef(false);
 
   useEffect(() => {
-    const stored = hasStoredConversation();
-    setResume(stored);
-    if (stored || window.location.hash === "#chat") setOpen(true);
+    // The page always loads on the hero. A conversation in progress only changes the button to "Seguir la conversación";
+    // the chat opens when the visitor asks for it (or follows a /#chat link).
+    setResume(hasStoredConversation());
+    if (window.location.hash === "#chat") setOpen(true);
   }, []);
 
   useEffect(() => { if (!open && returned.current) chatButton.current?.focus(); }, [open]);

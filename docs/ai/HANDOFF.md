@@ -1,13 +1,11 @@
 
 
-## 2026-12-10 · Las baldosas del hero responden al cursor (rama feat/hero-pointer, sin publicar)
+## 2026-12-10 · El inicio ya no reabre el chat solo (rama fix/hero-no-auto-resume, sin publicar)
 
-Pedido directo del propietario, fuera de docs/ai/PLAN.md: que las baldosas del fondo del hero también se animen con el cursor.
+Pedido directo del propietario, fuera de docs/ai/PLAN.md: con una conversación en curso, al cargar la página debe verse siempre el inicio; el chat solo se abre al apretar el botón.
 
-Qué hace: con el mouse sobre el hero, cada baldosa se desplaza en sentido contrario al cursor (efecto de profundidad, cada una con su propia distancia: 10 a 30 px) y se inclina hacia él; al salir vuelven al centro con una transición suave (450 ms). Se suma a la flotación y el giro lentos que ya tenían.
+Cambio: se quitó la reapertura automática del hero. Si hay una conversación guardada en la pestaña (sessionStorage), el botón dice "Seguir la conversación" y al apretarlo vuelve el chat con sus mensajes; el enlace /#chat desde otra página sigue abriéndolo (ir a /#chat estando ya en / solo cambia el hash y no recarga). Esto corrige lo anotado en la entrada del hero con dos caminos ("el chat se reabre solo").
 
-Costo y seguridad: un solo listener (pointermove/pointerleave) en la sección del hero, una escritura de variables CSS (--px, --py) por cuadro de animación, sin librerías. Solo se activa con mouse real ((hover: hover) and (pointer: fine), pointerType mouse); en táctil no hace nada; con "reducir movimiento" no se registra el listener. Sigue siendo decorativo y pausado fuera de vista. Función pura pointerToUnit con prueba (acotada a -1..1).
-
-Validación local: Vitest, lint, tsc, build, detector de diseño sin hallazgos y prueba con Playwright (mouse en esquinas, salida del cursor, táctil y reduced motion). No probado con un mouse real en un equipo de usuario.
+Validación local: Vitest, lint, tsc, build y prueba con Playwright (sin conversación, con conversación guardada y recarga, apretar el botón, volver, y /#chat).
 
 Pendiente: autorización para push/PR/merge y deploy (sin migración).
