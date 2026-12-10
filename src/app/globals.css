@@ -194,6 +194,8 @@
   .hero-scene { perspective: 900px; }
   .hero-float { animation: hero-float var(--float, 7s) ease-in-out var(--delay, 0s) infinite alternate; }
   .hero-tilt { transform-style: preserve-3d; transform: rotateX(6deg) rotateY(-14deg); animation: hero-tilt var(--tilt, 10s) ease-in-out var(--delay, 0s) infinite alternate; }
+  /* Pointer response: --px/--py (-1..1) come from the hero; each tile moves against the cursor by its own depth and leans toward it. */
+  .hero-parallax { transform-style: preserve-3d; perspective: 700px; transform: translate3d(calc(var(--px, 0) * var(--depth, 14px) * -1), calc(var(--py, 0) * var(--depth, 14px) * -1), 0) rotateX(calc(var(--py, 0) * -9deg)) rotateY(calc(var(--px, 0) * 11deg)); transition: transform 450ms var(--ease-out); }
   .hero-scene[data-paused="true"] .hero-float, .hero-scene[data-paused="true"] .hero-tilt { animation-play-state: paused; }
 
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
