@@ -14,6 +14,12 @@ describe("HomeAgentChat", () => {
     expect(html).toContain("30 días");
     expect(html).toContain("asociadas a tu cuenta");
     expect(html).toContain('href="/privacidad"');
+    expect(html).not.toContain("Volver al inicio");
+  });
+
+  it("offers a way back to the hero only when it is opened from one", () => {
+    const html = renderToStaticMarkup(<HomeAgentChat brandName="Marca" onBack={() => undefined} suggestions={[]} />);
+    expect(html).toContain("Volver al inicio");
   });
 });
 

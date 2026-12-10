@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CategoryCard } from "@/components/categories/category-card";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { HomeAgentChat } from "@/components/home/home-agent-chat";
+import { HomeHero } from "@/components/home/home-hero";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { HeroCredential } from "@/components/technicians/hero-credential";
@@ -35,7 +35,7 @@ export default async function HomePage() {
     <>
       <SiteHeader />
       <main>
-        {chatEnabled ? <HomeAgentChat brandName={brand.name} suggestions={chatSuggestions} /> : <section className="border-b border-border">
+        {chatEnabled ? <HomeHero brandName={brand.name} suggestions={chatSuggestions} /> : <section className="border-b border-border">
           <div className="container grid gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-16 lg:py-24">
             <div className="animate-enter">
               <h1 className="max-w-3xl text-balance text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">Un técnico de confianza para cada arreglo del hogar.</h1>
