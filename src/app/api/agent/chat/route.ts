@@ -6,6 +6,7 @@ import { loadCustomerAgentConfig } from "@/integrations/ai/anthropic-config";
 import { rateLimitSubjectForRequest } from "@/integrations/payments/trusted-client-ip";
 import { CustomerAgent, MAX_CUSTOMER_MESSAGE_LENGTH, type CustomerEvent } from "@/services/agent/customer-agent";
 import { CHAT_LIMITS } from "@/services/agent/customer-chat-limits";
+import { getServerAuthenticatedUser } from "@/services/auth/server-authentication-service";
 import { SupabaseCustomerChatRepository } from "@/services/agent/customer-chat-repository";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
 
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
   let parsed;
   try { parsed = body.safeParse(await request.json()); } catch { parsed = null; }
   if (!parsed?.success) return new Response("Mensaje inválido.", { status: 400, headers: noStore });
+  // U+FFFD means the bytes were not valid UTF-8 (a client in another encoding); storing it would show broken accents in the admin.
+  if (parsed.data.message.includes("\uFFFD")) return new Response("El mensaje tiene caracteres no válidos. Escríbelo de nuevo.", { status: 400, headers: noStore });
 
   const repository = new SupabaseCustomerChatRepository();
   try {
@@ -43,6 +46,8 @@ export async function POST(request: Request) {
     return new Response("El asistente no está disponible por ahora.", { status: 503, headers: noStore });
   }
 
+  // A signed-in visitor is linked to the conversation for the admin; any failure just leaves it anonymous.
+  const visitor = await getServerAuthenticatedUser().catch(() => null);
   const agent = new CustomerAgent({
     model: new Anthropic({ apiKey: config.apiKey, ...(config.workspaceId ? { defaultHeaders: { "anthropic-workspace-id": config.workspaceId } } : {}) }).messages,
     modelId: config.model,
@@ -50,7 +55,7 @@ export async function POST(request: Request) {
     catalog: new TechnicianDirectoryService(),
   });
   const encoder = new TextEncoder();
-  const events = agent.run(parsed.data);
+  const events = agent.run({ ...parsed.data, visitorId: visitor?.id ?? null });
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {

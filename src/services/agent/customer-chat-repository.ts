@@ -15,6 +15,8 @@ export interface CustomerChatRepository {
   startSession(): Promise<string>;
   messages(sessionId: string): Promise<readonly { readonly role: "user" | "assistant"; readonly content: Anthropic.ContentBlockParam[] }[]>;
   append(sessionId: string, role: "user" | "assistant", content: readonly unknown[], usage?: { readonly input: number; readonly output: number }): Promise<void>;
+  /** Links the conversation to a signed-in account (once). The model never sees it. */
+  linkVisitor(sessionId: string, visitorId: string): Promise<void>;
   approvedPolicies(): Promise<readonly ApprovedPolicy[]>;
   /** True while the caller is within the limit. A denied hit still counts. */
   withinLimit(scope: ChatLimitScope, subject: string, max: number, windowSeconds: number): Promise<boolean>;
@@ -43,6 +45,8 @@ export class SupabaseCustomerChatRepository implements CustomerChatRepository {
   async append(sessionId: string, role: "user" | "assistant", content: readonly unknown[], usage?: { readonly input: number; readonly output: number }) {
     await this.rpc("customer_chat_append", { target: sessionId, message_role: role, message_content: content, used_input_tokens: usage?.input ?? null, used_output_tokens: usage?.output ?? null });
   }
+
+  async linkVisitor(sessionId: string, visitorId: string) { await this.rpc("customer_chat_link_visitor", { target: sessionId, visitor: visitorId }); }
 
   async approvedPolicies() {
     const data = await this.rpc("customer_chat_policies");

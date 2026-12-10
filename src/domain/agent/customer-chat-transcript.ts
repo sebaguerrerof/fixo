@@ -1,11 +1,12 @@
 import { z } from "zod";
 
 /** A conversation of the home page assistant, as listed in the admin. Anonymous: nothing identifies the visitor. */
-export interface CustomerChatSummary { readonly id: string; readonly createdAt: string; readonly lastSeenAt: string; readonly turns: number; readonly firstMessage: string }
+export interface CustomerChatVisitor { readonly id: string; readonly name: string; readonly email: string | null; readonly role: string }
+export interface CustomerChatSummary { readonly id: string; readonly createdAt: string; readonly lastSeenAt: string; readonly turns: number; readonly firstMessage: string; readonly visitor: CustomerChatVisitor | null }
 
 export interface CustomerChatBubble { readonly role: "user" | "assistant"; readonly text: string; readonly catalogLookups: number; readonly at: string }
 
-export const customerChatSummarySchema = z.object({ id: z.string().uuid(), createdAt: z.string(), lastSeenAt: z.string(), turns: z.number().int().nonnegative(), firstMessage: z.string().nullable().transform((v) => v ?? "") });
+export const customerChatSummarySchema = z.object({ id: z.string().uuid(), createdAt: z.string(), lastSeenAt: z.string(), turns: z.number().int().nonnegative(), firstMessage: z.string().nullable().transform((v) => v ?? ""), visitor: z.object({ id: z.string().uuid(), name: z.string().nullable().transform((v) => v ?? "Sin nombre"), email: z.string().nullable(), role: z.string() }).nullable().default(null) });
 export const customerChatMessageSchema = z.object({ id: z.number().int(), role: z.enum(["user", "assistant"]), content: z.array(z.record(z.string(), z.unknown())).min(1), createdAt: z.string() });
 
 export function parseCustomerChatSummaries(value: unknown): CustomerChatSummary[] {

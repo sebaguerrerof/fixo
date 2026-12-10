@@ -2,7 +2,7 @@
 begin;
 set local search_path=public,extensions;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(19);
 
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('4f000000-0000-4000-8000-000000000001','chats-owner@local.invalid',now(),'{"first_name":"Synthetic","last_name":"Owner","phone":"+56912345678","terms_accepted":true}'),
@@ -49,6 +49,24 @@ select is((select count(*)::integer from jsonb_array_elements(public.admin_custo
 select throws_ok($$select public.admin_customer_chat_sessions(0)$$,'22023',null,'an invalid page size is refused');
 select is(jsonb_array_length(public.admin_customer_chat_messages('4f000000-0000-4000-8000-0000000000a2')),2,'a conversation comes back in full');
 select throws_ok($$select public.admin_customer_chat_messages('4f000000-0000-4000-8000-0000000000ff')$$,'P0002',null,'an unknown conversation is refused');
+reset role;
+
+-- Who is asking: linked once, anonymous stays null
+reset role;
+select ok(not has_function_privilege('anon','public.customer_chat_link_visitor(uuid,uuid)','EXECUTE') and not has_function_privilege('authenticated','public.customer_chat_link_visitor(uuid,uuid)','EXECUTE'),'only the server can link a conversation to an account');
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select public.customer_chat_link_visitor('4f000000-0000-4000-8000-0000000000a2','4f000000-0000-4000-8000-000000000003');
+select public.customer_chat_link_visitor('4f000000-0000-4000-8000-0000000000a2','4f000000-0000-4000-8000-000000000001');
+select public.customer_chat_link_visitor('4f000000-0000-4000-8000-0000000000a1','4f000000-0000-4000-8000-0000000000ee');
+reset role;
+select is((select user_id from private.customer_chat_sessions where id='4f000000-0000-4000-8000-0000000000a2'),'4f000000-0000-4000-8000-000000000003'::uuid,'the first link wins and later ones never overwrite it');
+select is((select user_id from private.customer_chat_sessions where id='4f000000-0000-4000-8000-0000000000a1'),null::uuid,'an unknown account is never linked');
+select pg_temp.as_user(1);
+set local role authenticated;
+select is((select e->'visitor'->>'email' from jsonb_array_elements(public.admin_customer_chat_sessions()) e where e->>'id'='4f000000-0000-4000-8000-0000000000a2'),'chats-customer@local.invalid','the superadmin sees who is asking');
+select is((select e->'visitor'->>'role' from jsonb_array_elements(public.admin_customer_chat_sessions()) e where e->>'id'='4f000000-0000-4000-8000-0000000000a2'),'customer','and their role');
+select is((select e->'visitor' from jsonb_array_elements(public.admin_customer_chat_sessions()) e where e->>'id'='4f000000-0000-4000-8000-0000000000a1'),'null'::jsonb,'an anonymous visitor has no identity');
 reset role;
 
 select * from finish();

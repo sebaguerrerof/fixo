@@ -12,6 +12,7 @@ describe("HomeAgentChat", () => {
     expect(html).toContain('for="home-chat-message"');
     expect(html).toContain("¿Cómo pido una cotización?");
     expect(html).toContain("30 días");
+    expect(html).toContain("asociadas a tu cuenta");
     expect(html).toContain('href="/privacidad"');
   });
 });

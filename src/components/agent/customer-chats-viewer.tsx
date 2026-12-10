@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 const dateTime = new Intl.DateTimeFormat("es-CL", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Santiago" });
 const clock = new Intl.DateTimeFormat("es-CL", { timeStyle: "medium", timeZone: "America/Santiago" });
 const REFRESH_MS = 20_000;
+const roleLabels: Record<string, string> = { customer: "Cliente", technician: "Técnico", moderator: "Moderador", superadmin: "Superadmin" };
 
 /** Merges a fresh first page with the older pages already loaded, newest first and without repeats. */
 export function mergeChats(fresh: readonly CustomerChatSummary[], older: readonly CustomerChatSummary[]): CustomerChatSummary[] {
@@ -33,6 +34,7 @@ export function CustomerChatsViewer({ initialChats, pageSize }: { readonly initi
   const selectedRef = useRef<string | null>(null);
   const olderRef = useRef<CustomerChatSummary[]>([]);
   const transcript = useRef<HTMLDivElement>(null);
+  const selectedChat = chats.find((c) => c.id === selected) ?? null;
 
   const refreshChat = useCallback(async (id: string, quiet: boolean) => {
     if (!quiet) setLoading("chat");
@@ -91,6 +93,7 @@ export function CustomerChatsViewer({ initialChats, pageSize }: { readonly initi
             {chats.length === 0 ? <p className="p-4 text-center text-sm text-muted-foreground">Aún no hay conversaciones. Aparecerán aquí cuando alguien escriba en el inicio.</p> : null}
             {chats.map((chat) => (
               <button aria-current={chat.id === selected ? "true" : undefined} className={cn("press block w-full rounded-xl px-3 py-2.5 text-left transition-colors duration-fast", chat.id === selected ? "bg-accent" : "hover:bg-muted")} key={chat.id} onClick={() => open(chat.id)} type="button">
+                <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold">{chat.visitor ? <><span className="min-w-0 truncate">{chat.visitor.name}</span><Badge variant="secondary">{roleLabels[chat.visitor.role] ?? chat.visitor.role}</Badge></> : <span className="text-muted-foreground">Visitante anónimo</span>}</span>
                 <span className="line-clamp-2 break-words text-sm font-medium">{chat.firstMessage || "(sin texto)"}</span>
                 <span className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>{dateTime.format(new Date(chat.lastSeenAt))}</span><span>{chat.turns} {chat.turns === 1 ? "mensaje" : "mensajes"}</span></span>
               </button>
@@ -99,6 +102,13 @@ export function CustomerChatsViewer({ initialChats, pageSize }: { readonly initi
           </div>
         </nav>
         <section aria-label="Conversación seleccionada" className="flex min-h-[24rem] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
+          {selectedChat ? (
+            <header className="border-b border-border px-4 py-3 sm:px-6">
+              {selectedChat.visitor ? (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><strong className="break-words">{selectedChat.visitor.name}</strong>{selectedChat.visitor.email ? <span className="break-all text-muted-foreground">{selectedChat.visitor.email}</span> : null}<Badge variant="secondary">{roleLabels[selectedChat.visitor.role] ?? selectedChat.visitor.role}</Badge></p>
+              ) : <p className="text-sm text-muted-foreground">Visitante anónimo (no había iniciado sesión)</p>}
+            </header>
+          ) : null}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6" ref={transcript}>
             {loading === "chat" ? <div className="flex h-full items-center justify-center"><Spinner label="Cargando conversación" /></div>
               : !selected ? <p className="flex h-full items-center justify-center text-center text-sm text-muted-foreground">Elige una conversación de la lista para leerla.</p>

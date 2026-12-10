@@ -20,7 +20,8 @@ describe("toCustomerTranscript", () => {
 describe("parseCustomerChatSummaries", () => {
   it("keeps valid rows, tolerates a missing preview and drops malformed ones", () => {
     const row = { id: "00000000-0000-4000-8000-000000000001", createdAt: "x", lastSeenAt: "y", turns: 2, firstMessage: null };
-    expect(parseCustomerChatSummaries([row, { ...row, id: "nope" }, null])).toEqual([{ ...row, firstMessage: "" }]);
+    expect(parseCustomerChatSummaries([row, { ...row, id: "nope" }, null])).toEqual([{ ...row, firstMessage: "", visitor: null }]);
+    expect(parseCustomerChatSummaries([{ ...row, visitor: { id: "00000000-0000-4000-8000-0000000000aa", name: null, email: "a@b.cl", role: "customer" } }])[0]?.visitor).toEqual({ id: "00000000-0000-4000-8000-0000000000aa", name: "Sin nombre", email: "a@b.cl", role: "customer" });
     expect(parseCustomerChatSummaries("nope")).toEqual([]);
   });
 });

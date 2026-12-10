@@ -41,6 +41,7 @@ function fakeRepository(overrides: Partial<CustomerChatRepository> = {}) {
     startSession: vi.fn(async () => "11111111-1111-4111-8111-111111111111"),
     messages: vi.fn(async () => []),
     append: vi.fn(async (_s, role, content) => { appended.push({ role, content }); }),
+    linkVisitor: vi.fn(async () => undefined),
     approvedPolicies: vi.fn(async () => [{ title: "Pagos en modo prueba", category: "pagos", body: "Hoy los pagos son de prueba." }]),
     withinLimit: vi.fn(async () => true),
     ...overrides,
@@ -70,6 +71,24 @@ describe("CustomerAgent", () => {
     expect(request).toMatchObject({ model: "claude-haiku-5-5", output_config: { effort: "low" }, cache_control: { type: "ephemeral" } });
     expect(JSON.stringify(request?.system)).toContain("Pagos en modo prueba");
     expect((request?.system as Anthropic.TextBlockParam[])[0]?.text).toBe(CUSTOMER_SYSTEM_PROMPT);
+  });
+
+  it("links a signed-in visitor to the conversation without ever sending the account to the model", async () => {
+    const { model, requests } = scriptedModel([reply([text("Hola")], "end_turn")]);
+    const { repository } = fakeRepository();
+    await collect(new CustomerAgent({ model, modelId: "m", repository, catalog: catalog() }), { sessionId: null, message: "Hola", visitorId: "99999999-9999-4999-8999-999999999999" } as never);
+    expect(repository.linkVisitor).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111", "99999999-9999-4999-8999-999999999999");
+    expect(JSON.stringify(requests[0])).not.toContain("99999999-9999");
+  });
+
+  it("answers even when linking the account fails, and does not link anonymous visitors", async () => {
+    const { model } = scriptedModel([reply([text("Hola")], "end_turn"), reply([text("Hola")], "end_turn")]);
+    const broken = fakeRepository({ linkVisitor: vi.fn(async () => { throw new Error("db"); }) });
+    const events = await collect(new CustomerAgent({ model, modelId: "m", repository: broken.repository, catalog: catalog() }), { sessionId: null, message: "Hola", visitorId: "99999999-9999-4999-8999-999999999999" } as never);
+    expect(events.at(-1)).toEqual({ type: "done" });
+    const anonymous = fakeRepository();
+    await collect(new CustomerAgent({ model, modelId: "m", repository: anonymous.repository, catalog: catalog() }));
+    expect(anonymous.repository.linkVisitor).not.toHaveBeenCalled();
   });
 
   it("looks up the catalog with verified technicians only and sends the result back", async () => {

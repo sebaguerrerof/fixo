@@ -9,6 +9,8 @@ let config: typeof enabled | { enabled: false } = enabled;
 vi.mock("@/integrations/ai/anthropic-config", () => ({ loadCustomerAgentConfig: () => config }));
 vi.mock("@/services/agent/customer-chat-repository", () => ({ SupabaseCustomerChatRepository: class { withinLimit = withinLimit; } }));
 vi.mock("@/services/agent/customer-agent", () => ({ MAX_CUSTOMER_MESSAGE_LENGTH: 1000, CustomerAgent: class { run = run; } }));
+const currentUser = vi.fn();
+vi.mock("@/services/auth/server-authentication-service", () => ({ getServerAuthenticatedUser: () => currentUser() }));
 vi.mock("@/services/technicians/technician-directory-service", () => ({ TechnicianDirectoryService: class {} }));
 vi.mock("@anthropic-ai/sdk", () => ({ default: class { messages = {}; } }));
 
@@ -21,6 +23,7 @@ const call = (body: unknown, headers: Record<string, string> = {}) => POST(new R
 beforeEach(() => {
   config = enabled;
   withinLimit.mockReset().mockResolvedValue(true);
+  currentUser.mockReset().mockResolvedValue(null);
   run.mockReset().mockImplementation(async function* () { yield { type: "text", delta: "Hola" }; yield { type: "done" }; });
   delete process.env.FIXO_TRUSTED_IP_HEADER;
 });
@@ -31,7 +34,23 @@ describe("POST /api/agent/chat", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/x-ndjson");
     expect((await response.text()).trim().split("\n").map((l) => JSON.parse(l))).toEqual([{ type: "text", delta: "Hola" }, { type: "done" }]);
-    expect(run).toHaveBeenCalledWith({ sessionId: null, message: "Hola" });
+    expect(run).toHaveBeenCalledWith({ sessionId: null, message: "Hola", visitorId: null });
+  });
+
+  it("passes the signed-in account to the agent, and stays anonymous if the lookup fails", async () => {
+    currentUser.mockResolvedValue({ id: "99999999-9999-4999-8999-999999999999" });
+    await (await call({ sessionId: null, message: "Hola" })).text();
+    expect(run).toHaveBeenLastCalledWith({ sessionId: null, message: "Hola", visitorId: "99999999-9999-4999-8999-999999999999" });
+    currentUser.mockRejectedValue(new Error("auth down"));
+    expect((await call({ sessionId: null, message: "Hola" })).status).toBe(200);
+    expect(run).toHaveBeenLastCalledWith({ sessionId: null, message: "Hola", visitorId: null });
+  });
+
+  it("rejects text that is not valid UTF-8 instead of storing broken accents", async () => {
+    const bytes = new Uint8Array([...new TextEncoder().encode('{"sessionId":null,"message":"Hola, \u00bfqu'), 0xe9, ...new TextEncoder().encode(' puedes hacer?\"}')]);
+    const response = await POST(new Request("https://www.soyfixo.cl/api/agent/chat", { method: "POST", headers: { "content-type": "application/json" }, body: bytes }));
+    expect(response.status).toBe(400);
+    expect(run).not.toHaveBeenCalled();
   });
 
   it("is unavailable when the assistant is switched off", async () => {

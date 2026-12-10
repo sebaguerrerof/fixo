@@ -701,3 +701,15 @@ Validación local: 852 pruebas Vitest, pgTAP (13 nuevas), lint, tsc y build. No 
 Pendiente: autorización para push/PR/merge, migración en producción y deploy.
 
 Producción del chat de clientes en el admin (autorizado: "Si hazlo"): PR #45 fusionado (676369f) con application y database verdes. Respaldo previo en %USERPROFILE%\.soyfixo\respaldos\2026-12-09_1819 (sumas en SHA256SUMS). Migración 20261212090000 aplicada tras dry-run que mostró solo ese archivo. Deploy promovido; /, /servicios 200 y /admin/conversaciones redirige al login sin sesión. No visto con sesión de superadmin en navegador.
+
+## 2026-12-09 · Chat de clientes: quién pregunta y acentos (rama feat/chat-user-identity, sin publicar)
+
+Pedido directo del propietario. 1) Acentos como "?" en /admin/conversaciones: no era un error de la pantalla; 3 mensajes de prueba míos, enviados con curl desde Windows a producción, se guardaron con bytes no UTF-8 (U+FFFD). Los mensajes reales de la interfaz están bien. Ahora la ruta pública rechaza con 400 cualquier mensaje con U+FFFD. Esas conversaciones de prueba siguen en producción hasta que se borren (autorización pendiente) o venzan a los 30 días. 2) Si el visitante tiene sesión iniciada, la conversación queda asociada a su cuenta y el admin ve nombre, correo y rol (lista y cabecera); sin sesión se marca "Visitante anónimo". El modelo no recibe esos datos.
+
+Base de datos (migración 20261212100000_customer_chat_visitor.sql): columna user_id en las sesiones, función customer_chat_link_visitor (solo service_role; se asocia una vez y no se sobrescribe) y admin_customer_chat_sessions ahora devuelve el visitante.
+
+Aviso del chat actualizado: "si iniciaste sesión, quedan asociadas a tu cuenta". El texto de /privacidad (abogado) debe cubrirlo.
+
+Validación local: 857 pruebas Vitest, 473 pgTAP, lint, tsc y build.
+
+Pendiente: autorización para push/PR/merge, migración en producción y deploy; decidir si se borran las conversaciones de prueba con acentos dañados.
