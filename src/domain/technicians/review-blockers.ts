@@ -18,15 +18,9 @@ export function submissionBlockers(application: Application, requirements: reado
   });
 }
 
-/** Antecedentes que la base exige para enviar; las comunas y la comuna base las valida el formulario al enviar. */
-export function draftBlockers(fields: { headline: string; bio: string; availability: string; primaryCategory: string }): string[] {
-  const short = (value: string, minimum: number) => value.trim().length < minimum;
-  return [
-    ...(short(fields.headline, 5) ? ["Presentación profesional (mínimo 5 caracteres)"] : []),
-    ...(short(fields.bio, 20) ? ["Experiencia y servicios (mínimo 20 caracteres)"] : []),
-    ...(short(fields.availability, 3) ? ["Disponibilidad (mínimo 3 caracteres)"] : []),
-    ...(fields.primaryCategory ? [] : ["Rubro principal"]),
-  ];
+/** Lo único que la base exige del perfil para enviar: el rubro principal. Presentación, experiencia y disponibilidad son opcionales. */
+export function draftBlockers(fields: { primaryCategory: string }): string[] {
+  return fields.primaryCategory ? [] : ["Rubro principal"];
 }
 
 /** Lo que impide aprobar y publicar la postulación. */

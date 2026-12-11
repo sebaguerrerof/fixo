@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ProfessionalApplication, ProfessionalRequirement } from "@/domain/technicians/application";
-import { approvalBlockers, submissionBlockers } from "@/domain/technicians/review-blockers";
+import { approvalBlockers, draftBlockers, submissionBlockers } from "@/domain/technicians/review-blockers";
 
 const requirement = (id: string, required = true): ProfessionalRequirement => ({ id, category_id: "c", requirement_key: id, version: 1, kind: "internal", required, document_type: "identity", description: `Doc ${id}`, source_url: null });
 const document = (patch: Partial<ProfessionalApplication["documents"][number]> = {}): ProfessionalApplication["documents"][number] => ({ id: "d", requirement_id: "r1", document_type: "identity", status: "approved", inspection_status: "clean", inspection_engine: null, current_document: true, review_reason: null, created_at: "2026-12-03", ...patch });
@@ -41,5 +41,12 @@ describe("submissionBlockers", () => {
 
   it("blocks a category without requirements", () => {
     expect(submissionBlockers(app([]), [])).toHaveLength(1);
+  });
+});
+
+describe("draftBlockers", () => {
+  it("only the main trade is needed: the presentation, experience and availability are optional", () => {
+    expect(draftBlockers({ primaryCategory: "electricidad" })).toEqual([]);
+    expect(draftBlockers({ primaryCategory: "" })).toEqual(["Rubro principal"]);
   });
 });

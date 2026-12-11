@@ -110,3 +110,25 @@ export function CoverageFields({ idPrefix, defaultCity = "", defaultCoverage = [
     </div>
   );
 }
+
+/** Just the base commune (region → commune, field "city"): the short sign-up. More communes can be added later in the profile. */
+export function BaseCommuneField({ idPrefix, error }: { readonly idPrefix: string; readonly error?: string }) {
+  const [region, setRegion] = useState("");
+  const [city, setCity] = useState("");
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <Field htmlFor={`${idPrefix}-base-region`} label="Región">
+        <Select id={`${idPrefix}-base-region`} onChange={(event) => { setRegion(event.target.value); setCity(""); }} value={region}>
+          <option value="">Selecciona una región</option>
+          {CHILE_REGIONS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </Select>
+      </Field>
+      <Field error={error} htmlFor={`${idPrefix}-city`} label="Comuna donde trabajas">
+        <Select aria-describedby={`${idPrefix}-city-msg`} aria-invalid={error ? true : undefined} disabled={!region} id={`${idPrefix}-city`} name="city" onChange={(event) => setCity(event.target.value)} required value={city}>
+          <option value="">{region ? "Selecciona una comuna" : "Primero elige la región"}</option>
+          {communesOfRegion(region).map((name) => <option key={name} value={name}>{name}</option>)}
+        </Select>
+      </Field>
+    </div>
+  );
+}

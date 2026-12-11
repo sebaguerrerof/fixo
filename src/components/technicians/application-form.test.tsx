@@ -117,16 +117,15 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
     expect(button().disabled).toBe(false);
   });
 
-  it("lists incomplete fields, updates while typing and shows the server message next to the button", async () => {
+  it("only the document and the main trade block sending: the text fields are optional and an empty presentation is built from the trade and commune", async () => {
     actions.submitProfessionalApplication.mockResolvedValue({ ok: false, saved: true, message: "Guardamos tus datos, pero no pudimos enviar." });
     view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded], profile: { ...application().profile, bio: "" } })} categories={categories} requirements={requirements} />);
     const button = sendButton;
-    expect(form().textContent).toContain("Completa: Experiencia y servicios");
-    expect(button().disabled).toBe(true);
-    setValue(field(view.container, "Experiencia y servicios") as HTMLTextAreaElement, BIO);
+    expect(form().textContent).not.toContain("Completa:");
     expect(button().disabled).toBe(false);
+    setValue(field(view.container, "Presentación profesional") as HTMLInputElement, "");
     check(form().querySelector<HTMLInputElement>("input[name=consent]")!); check(form().querySelector<HTMLInputElement>("input[name=publication]")!); submit(form()); await flush();
-    expect(actions.submitProfessionalApplication.mock.calls[0][0]).toEqual(expect.objectContaining({ bio: BIO }));
+    expect(actions.submitProfessionalApplication.mock.calls[0][0]).toEqual(expect.objectContaining({ bio: "", headline: expect.stringContaining("Electricidad en ") }));
     expect(form().textContent).toContain("Guardamos tus datos");
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
@@ -144,10 +143,11 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
     expect(actions.saveProfessionalDraft.mock.calls[0][0].specialties).toEqual(["Tapicería", "Soldadura"]);
   });
 
-  it("an application that is already approved or under review cannot be sent again", () => {
+  it("an application that is already approved or under review offers no way to send it again, only to save the profile", () => {
     for (const state of ["approved", "submitted"]) {
       view = mount(<ProfessionalApplicationForm application={application({ state })} categories={categories} requirements={requirements} />);
-      expect(sendButton().disabled, state).toBe(true);
+      expect(form().querySelector("button[type=submit]"), state).toBeNull();
+      expect(byText<HTMLButtonElement>(form(), "button", "Guardar cambios").disabled, state).toBe(false);
       view.unmount(); view = null;
     }
   });

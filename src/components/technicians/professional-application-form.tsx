@@ -48,7 +48,10 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
     const data = new FormData(draftRef.current!);
     const other = data.get("otherTrade") === "on" ? csv(data.get("otherText")) : [];
     if (data.get("otherTrade") === "on" && !other.length) { setFeedback({ at, text: "Escribe cuál es el otro trabajo que haces o desmarca Otro." }); return null; }
-    const raw = { city: data.get("city"), headline: data.get("headline"), bio: data.get("bio"), coverage: data.getAll("coverageAreas").map(String), categories: data.getAll("categories"), primaryCategory: data.get("primaryCategory"), specialties: other, years: data.get("years"), price: data.get("price"), availability: data.get("availability"), portfolio: String(data.get("portfolio") ?? "").split(/\r?\n/).map((v) => v.trim()).filter(Boolean) };
+    // La presentación es opcional: si no escribe una, se arma con el rubro principal y la comuna para que el perfil no quede vacío.
+    const primaryName = categories.find((c) => c.id === data.get("primaryCategory"))?.name;
+    const headline = String(data.get("headline") ?? "").trim() || (primaryName && data.get("city") ? `${primaryName} en ${data.get("city")}` : "");
+    const raw = { city: data.get("city"), headline, bio: data.get("bio"), coverage: data.getAll("coverageAreas").map(String), categories: data.getAll("categories"), primaryCategory: data.get("primaryCategory"), specialties: other, years: data.get("years"), price: data.get("price"), availability: data.get("availability"), portfolio: String(data.get("portfolio") ?? "").split(/\r?\n/).map((v) => v.trim()).filter(Boolean) };
     const parsed = professionalDraftSchema.safeParse(raw);
     if (!parsed.success) { setFeedback({ at, text: parsed.error.issues[0]?.message ?? "Revisa los datos." }); return null; }
     return parsed.data;
@@ -70,8 +73,9 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         <h2 className="text-2xl">{a.name}</h2>
         <p>Postulación: <strong>{applicationStateLabel(a.state)}</strong> · {a.published ? "Publicada en el directorio" : "Pendiente de publicación"}</p>
         {a.review_reason ? <Alert tone="warning" title="Observación del equipo">{a.review_reason}</Alert> : null}
+        {a.state === "submitted" ? <Alert tone="success" title="Recibimos tu postulación">El equipo está revisando tu cédula. Cuando termine, el estado de tu perfil cambiará aquí. Mientras tanto puedes completar tu perfil más abajo.</Alert> : null}
+        {a.state === "approved" ? <Alert tone="success" title="Tu perfil está aprobado">Puedes completar o corregir tu presentación, tu experiencia y tu disponibilidad cuando quieras; no necesitas una nueva revisión. Solo si cambias tus rubros el equipo vuelve a revisar tu perfil.</Alert> : null}
         <div><TextLink className="underline" href="/perfil">Editar nombre y contacto privado</TextLink></div>
-        <p className="text-sm text-muted-foreground">Los cambios de antecedentes retiran la publicación y requieren revisión.</p>
       </section>
 
       <form className="space-y-8" onChange={(event) => {
@@ -85,8 +89,8 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         if (draft) void execute("submit", () => submitProfessionalApplication(draft, a.revision, consent, publication, crypto.randomUUID(), crypto.randomUUID()));
       }} ref={draftRef}>
         <section className={panel}>
-          <h2 className="text-2xl">1. Tus documentos</h2>
-          <p className="max-w-prose text-sm leading-6 text-muted-foreground">Elige el archivo y se sube solo. PDF, PNG o JPEG de hasta 4 MB; las fotos grandes se reducen automáticamente.</p>
+          <h2 className="text-2xl">1. Verifica tu identidad</h2>
+          <p className="max-w-prose text-sm leading-6 text-muted-foreground">Es lo único obligatorio para postular. Elige el archivo y se sube solo (desde el celular puedes sacar la foto en el momento). PDF, PNG o JPEG de hasta 4 MB; las fotos grandes se reducen automáticamente.</p>
           {requirements.length ? requirements.map((r) => {
             const current = a.documents.find((d) => d.requirement_id === r.id && d.current_document);
             return (
@@ -105,8 +109,8 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         </section>
 
         <section className={panel}>
-          <h2 className="text-2xl">2. Tu foto <span className="text-base font-normal text-muted-foreground">(opcional)</span></h2>
-          <p className="max-w-prose text-sm leading-6 text-muted-foreground">Una foto clara de tu rostro, de frente. El equipo la revisa antes de que pueda mostrarse en tu perfil público.</p>
+          <h2 className="text-2xl">2. Tu foto <span className="text-base font-normal text-muted-foreground">(recomendada, no obligatoria)</span></h2>
+          <p className="max-w-prose text-sm leading-6 text-muted-foreground">Con una foto clara de tu rostro, de frente, los clientes confían más. El equipo la revisa antes de que pueda mostrarse en tu perfil público.</p>
           <div className="flex items-center gap-4">
             {photo && photo.inspection_status === "clean" ? <PlainImage alt="Tu foto de perfil" className="size-24 rounded-full border border-border object-cover" height={96} src={`/api/technician-documents/${photo.id}?vista=1`} width={96} /> : null}
             {photo ? <p className="text-sm font-medium">Foto recibida · Inspección: {inspectionStateLabel(photo.inspection_status)} · Revisión: {documentReviewLabel(photo.status)}</p> : null}
@@ -117,9 +121,27 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           {note("photo")}
         </section>
 
-        <section className={panel}>
-        <fieldset className="space-y-5" disabled={pending || locked}>
-          <legend className="mb-4 text-2xl font-bold">3. Sobre tu trabajo</legend>
+        {canSend ? <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+          <h2 className="text-2xl">3. Enviar a revisión</h2>
+          {missing.length ? (
+            <Alert title="Antes de enviar" tone="warning">
+              <ul className="list-disc space-y-1 pl-4">{missing.map((item) => <li key={item}>{item}</li>)}</ul>
+            </Alert>
+          ) : null}
+          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
+          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="publication" required /><span className="text-sm">Autorizo que {brand.name} publique, si mi postulación es aprobada, los campos profesionales indicados en la <TextLink className="underline" href="/privacidad">Política de privacidad</TextLink>.</span></CheckboxRow>
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={pending || locked || missing.length > 0} loading={pending} type="submit">Enviar a revisión</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Puedes completar tu presentación, experiencia y disponibilidad después; no son necesarias para enviar.</p>
+          {note("submit")}
+        </section> : null}
+
+        <details className={panel} open={!canSend}>
+        <summary className="flex min-h-11 cursor-pointer items-center text-2xl font-bold">{canSend ? "Completa tu perfil (opcional)" : "Tu perfil profesional"}</summary>
+        <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">Un perfil completo se ve mejor en el directorio. Si lo dejas en blanco, mostramos tu rubro y tu comuna.</p>
+        <fieldset className="mt-5 space-y-5" disabled={pending || locked}>
+          <legend className="sr-only">Datos de tu perfil profesional</legend>
           <Field htmlFor={f("headline")} label="Presentación profesional"><Input defaultValue={a.profile.headline} id={f("headline")} maxLength={180} name="headline" /></Field>
           <CoverageFields defaultCity={a.profile.city} defaultCoverage={a.profile.coverage_areas} idPrefix={f("coverage")} />
           <Field htmlFor={f("bio")} label="Experiencia y servicios"><Textarea className="min-h-32" defaultValue={a.profile.bio} id={f("bio")} maxLength={2000} name="bio" /></Field>
@@ -137,36 +159,23 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
             ) : null}
           </fieldset>
           <Field htmlFor={f("primaryCategory")} label="Rubro principal">
-            <Select defaultValue={a.primary_category ?? a.categories[0] ?? ""} id={f("primaryCategory")} name="primaryCategory" required>
+            <Select defaultValue={a.primary_category ?? a.categories[0] ?? ""} id={f("primaryCategory")} name="primaryCategory">
               <option value="">Selecciona un rubro</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field htmlFor={f("years")} label="Años de experiencia declarada"><Input defaultValue={a.profile.years_of_experience} id={f("years")} inputMode="numeric" max={80} min={0} name="years" required type="number" /></Field>
-            <Field htmlFor={f("price")} label="Precio referencial en CLP"><Input defaultValue={a.profile.starting_price_clp} id={f("price")} inputMode="numeric" max={10000000} min={0} name="price" required type="number" /></Field>
+            <Field htmlFor={f("years")} label="Años de experiencia declarada"><Input defaultValue={a.profile.years_of_experience} id={f("years")} inputMode="numeric" max={80} min={0} name="years" type="number" /></Field>
+            <Field htmlFor={f("price")} label="Precio referencial en CLP"><Input defaultValue={a.profile.starting_price_clp} id={f("price")} inputMode="numeric" max={10000000} min={0} name="price" type="number" /></Field>
           </div>
           <Field htmlFor={f("availability")} label="Disponibilidad"><Textarea defaultValue={a.availability} id={f("availability")} maxLength={500} name="availability" placeholder="Días y horarios habituales" /></Field>
           <Field htmlFor={f("portfolio")} label="Portafolio: un enlace HTTPS por línea"><Textarea defaultValue={a.portfolio.join("\n")} id={f("portfolio")} maxLength={5010} name="portfolio" /></Field>
-        </fieldset>
-        </section>
-
-        <section className="space-y-4 rounded-lg border border-border bg-card p-5">
-          <h2 className="text-2xl">4. Enviar a revisión</h2>
-          {missing.length ? (
-            <Alert title="Antes de enviar" tone="warning">
-              <ul className="list-disc space-y-1 pl-4">{missing.map((item) => <li key={item}>{item}</li>)}</ul>
-            </Alert>
-          ) : null}
-          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
-          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="publication" required /><span className="text-sm">Autorizo que {brand.name} publique, si mi postulación es aprobada, los campos profesionales indicados en la <TextLink className="underline" href="/privacidad">Política de privacidad</TextLink>.</span></CheckboxRow>
-          <div className="flex flex-wrap gap-3">
-            <Button disabled={pending || locked || !canSend || missing.length > 0} loading={pending} type="submit">Enviar a revisión</Button>
-            <Button disabled={pending || locked} onClick={() => { const draft = readDraft("submit"); if (draft) void execute("submit", () => saveProfessionalDraft(draft, a.revision, crypto.randomUUID())); }} type="button" variant="outline">Guardar y seguir después</Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button disabled={pending || locked} onClick={() => { const draft = readDraft("profile"); if (draft) void execute("profile", () => saveProfessionalDraft(draft, a.revision, crypto.randomUUID())); }} type="button" variant="outline">{canSend ? "Guardar y seguir después" : "Guardar cambios"}</Button>
+            {note("profile")}
           </div>
-          <p className="text-sm text-muted-foreground">Al enviar también se guardan los cambios del formulario.</p>
-          {note("submit")}
-        </section>
+        </fieldset>
+        </details>
       </form>
 
       <section className="rounded-lg border border-border bg-card p-5">

@@ -34,10 +34,12 @@ export default async function TechnicianProfilePage({ params }: { readonly param
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14">
           <div><CredentialCard animateStamp technician={technician} variant="page" /></div>
           <div className="space-y-8">
-            <section>
-              <h2 className="text-2xl">Sobre su trabajo</h2>
-              <p className="mt-3 max-w-prose leading-7 text-muted-foreground">{technician.bio}</p>
-            </section>
+            {technician.bio.trim() ? (
+              <section>
+                <h2 className="text-2xl">Sobre su trabajo</h2>
+                <p className="mt-3 max-w-prose leading-7 text-muted-foreground">{technician.bio}</p>
+              </section>
+            ) : null}
             <section>
               <h2 className="text-2xl">Rubros declarados</h2>
               <ul className="mt-3 flex flex-wrap gap-2">{declaredTrades(technician).map((specialty) => <li className="rounded-sm border border-foreground/40 px-2.5 py-1 text-sm font-medium" key={specialty}>{specialty}</li>)}</ul>

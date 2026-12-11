@@ -60,7 +60,7 @@ export function CredentialCard({ technician, variant = "card", animateStamp = fa
               : own
                 ? <Heading className="text-2xl leading-tight">{technician.displayName}</Heading>
                 : <Heading className="text-2xl leading-tight"><Link className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none" href={`/tecnicos/${technician.slug}`}>{technician.displayName}</Link></Heading>}
-            <p className={cn("mt-1 text-muted-foreground", page ? "text-base" : "text-sm")}>{technician.headline}</p>
+            {technician.headline.trim() ? <p className={cn("mt-1 text-muted-foreground", page ? "text-base" : "text-sm")}>{technician.headline}</p> : null}
           </div>
         </div>
         <dl className="mt-4">
