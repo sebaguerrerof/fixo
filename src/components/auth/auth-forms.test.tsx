@@ -21,7 +21,8 @@ const STRONG = "ClaveSegura123";
 
 function fillCustomer(overrides: Record<string, string> = {}) {
   const values: Record<string, string> = { "Nombre": "Ana", "Apellido": "Pérez", "Correo electrónico": "Ana@Ejemplo.cl", "Teléfono": "+56 9 1111 2222", "Contraseña": STRONG, "Repite la contraseña": STRONG, ...overrides };
-  for (const [label, value] of Object.entries(values)) setValue(field(view!.container, label) as HTMLInputElement, value);
+  const present = new Set([...view!.container.querySelectorAll("label")].map((node) => node.textContent?.trim()));
+  for (const [label, value] of Object.entries(values)) if (present.has(label)) setValue(field(view!.container, label) as HTMLInputElement, value);
 }
 
 describe("Customer registration", () => {
@@ -91,29 +92,40 @@ function pickCommunes(container: HTMLElement, region: string, base: string, more
   const byName = (name: string) => [...container.querySelectorAll("label")].find((label) => label.textContent === name)!.querySelector("input")!;
   const regionSelect = regionId(/^Región$/);
   setValue(regionSelect, [...regionSelect.options].find((option) => option.textContent === region)!.value);
-  setValue(field(container, "Comuna base") as HTMLSelectElement, base);
+  setValue(field(container, /^Comuna (base|donde trabajas)$/) as HTMLSelectElement, base);
   for (const name of more) check(byName(name));
 }
 
 describe("Technician application registration", () => {
+
   const categories = [{ id: "electricidad", slug: "electricidad", name: "Electricidad", description: "", icon: "zap" as never, technicianCount: 0 }, { id: "gasfiteria", slug: "gasfiteria", name: "Gasfitería", description: "", icon: "droplet" as never, technicianCount: 0 }];
 
-  it("needs at least one trade and a coverage commune, and sends the selected trade ids", async () => {
+  it("asks for the password once, with a show/hide button, and has no confirmation field", async () => {
+    view = mount(<TechnicianSignUpForm categories={categories} />);
+    expect(() => field(view!.container, "Repite la contraseña")).toThrow();
+    const password = field(view.container, "Contraseña") as HTMLInputElement;
+    const toggle = view.container.querySelector<HTMLButtonElement>("button[aria-label='Mostrar contraseña']")!;
+    expect([password.type, toggle.getAttribute("aria-pressed")]).toEqual(["password", "false"]);
+    toggle.click(); await flush();
+    expect(password.type).toBe("text");
+  });
+
+  it("needs at least one trade and a base commune, and sends the selected trade ids (coverage starts as the base commune)", async () => {
     auth.registerTechnician.mockResolvedValue(undefined);
     view = mount(<TechnicianSignUpForm categories={categories} />);
-    fillCustomer(); pickCommunes(view.container, "Metropolitana de Santiago", "Providencia", ["Ñuñoa"]);
+    fillCustomer(); pickCommunes(view.container, "Metropolitana de Santiago", "Providencia");
     check(view.container.querySelector<HTMLInputElement>("input[name=acceptTerms]")!); check(view.container.querySelector<HTMLInputElement>("input[name=acceptPrivacy]")!); submit(form()); await flush();
     expect(auth.registerTechnician).not.toHaveBeenCalled();
     expect(view.container.textContent).toContain("Selecciona al menos un rubro.");
     check(view.container.querySelector<HTMLInputElement>("input[name=categoryIds][value=electricidad]")!); submit(form()); await flush();
     expect(auth.registerTechnician).toHaveBeenCalledTimes(1);
-    expect(auth.registerTechnician.mock.calls[0][0]).toMatchObject({ categoryIds: ["electricidad"], city: "Providencia", coverageAreas: "Providencia, Ñuñoa", email: "ana@ejemplo.cl", acceptTerms: true, acceptPrivacy: true });
+    expect(auth.registerTechnician.mock.calls[0][0]).toMatchObject({ categoryIds: ["electricidad"], city: "Providencia", coverageAreas: "Providencia", confirmPassword: STRONG, email: "ana@ejemplo.cl", acceptTerms: true, acceptPrivacy: true });
   });
 
   it("says that the application stays pending until an administrative review", () => {
     view = mount(<TechnicianSignUpForm categories={categories} />);
-    expect(view.container.textContent).toContain("Tu perfil se publica solo después de una revisión");
-    expect(view.container.textContent).toContain("una sola pantalla");
+    expect(view.container.textContent).toContain("Tu perfil se publica solo después de la revisión");
+    expect(view.container.textContent).toContain("sube tu cédula");
   });
 });
 

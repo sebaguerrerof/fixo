@@ -30,3 +30,17 @@ Texto legal (lo redacta el abogado, no se editó): /privacidad y términos deben
 Validación local: tsc, eslint, Vitest (892), pgTAP (523, incluye 35 nuevas), build y detector de diseño.
 
 Pendiente: autorización para push/PR/merge, respaldo, dry-run y aplicar las dos migraciones en producción, y deploy; fijar la fecha de término del descuento al habilitar pagos reales.
+
+## 2026-12-15 · Postulación exprés del técnico: la cédula es lo único obligatorio (rama feat/technician-express-onboarding, sin publicar)
+
+Pedido directo del propietario, fuera de docs/ai/PLAN.md: que el flujo de incorporación del técnico sea simple y rápido, y que solo la cédula sea obligatoria para estar en la página.
+
+Cambios: (1) Registro más corto: una sola contraseña con botón de mostrar, solo la comuna donde trabaja (la cobertura parte igual a esa comuna; puede sumar más después) y los rubros. (2) /tecnico/perfil: primero verificar la identidad (cédula), luego la foto (recomendada, no obligatoria), luego enviar; presentación, experiencia, disponibilidad, precio, años y portafolio pasan a "Completa tu perfil (opcional)". Si la presentación queda vacía se arma con el rubro principal y la comuna. (3) Panel /tecnico con tarjeta de "siguiente paso" según el estado. (4) El perfil público no muestra bloques vacíos. (5) Migración 20261215090000: enviar ya no exige presentación (5), experiencia (20) ni disponibilidad (3 caracteres); la huella de aprobación pasa a cubrir solo nombre, rubros y rubro principal (se reestampan las aprobaciones existentes); un técnico aprobado puede editar su perfil opcional sin perder la publicación (cambiar rubros o nombre sigue volviendo a revisión); se quitan los disparadores que invalidaban la aprobación al editar detalles o especialidades.
+
+Decisión de producto a confirmar: el texto del perfil (presentación, experiencia, portafolio) ya no pasa por revisión previa; queda publicado apenas el técnico lo edita. La moderación posterior depende del equipo (suspender o pedir correcciones desde el admin).
+
+Pendiente de abogado/propietario: las dos casillas legales (condiciones y privacidad al registrarse; veracidad y autorización de publicación al enviar) se mantienen separadas y con el mismo texto; no se unificaron. Rubros con exigencias legales propias (electricidad, gas, climatización) siguen sin requisito legal configurado hasta confirmar la fuente oficial. No hay correo de aviso al aprobar una postulación ni recordatorio a quien dejó la postulación a medias: requieren infraestructura de correo y quedan fuera de este cambio.
+
+Validación local: tsc, eslint, Vitest (901), pgTAP (533, con la prueba nueva 18) y build.
+
+Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en producción y deploy.
