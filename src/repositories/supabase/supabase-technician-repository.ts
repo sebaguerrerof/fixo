@@ -65,7 +65,8 @@ export class SupabaseTechnicianRepository implements TechnicianRepository {
     const supabase = await getSupabaseServerClient();
     const [{ data: categories, error: categoryError }, { data: memberships, error: membershipError }] = await Promise.all([
       supabase.from("categories").select("id, slug, name, description, icon").order("name"),
-      supabase.from("technician_categories").select("category_id"),
+      // Filtered by status on purpose: the row policies let an admin (or the owner) read unpublished technicians.
+      supabase.from("technician_categories").select("category_id, technician_profiles!inner(status)").in("technician_profiles.status", publicStatuses),
     ]);
     throwIfSupabaseError(categoryError, "No pudimos cargar las categorías");
     throwIfSupabaseError(membershipError, "No pudimos contar los técnicos por categoría");
