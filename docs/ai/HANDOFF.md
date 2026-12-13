@@ -44,3 +44,14 @@ Pendiente de abogado/propietario: las dos casillas legales (condiciones y privac
 Validación local: tsc, eslint, Vitest (901), pgTAP (533, con la prueba nueva 18) y build.
 
 Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en producción y deploy.
+
+## 2026-12-13 · Borrado de técnicos de prueba en producción (autorizado por el dueño)
+
+- Se borraron definitivamente 5 cuentas de técnico, 8 solicitudes, 8 trabajos y 9 órdenes de pago de prueba, más su historial. Queda un solo técnico (postulación enviada, sin documentos).
+- Las protecciones de borrado de pagos, cargos y reseñas se desactivaron solo dentro de la transacción y quedaron activas.
+- Respaldo previo: C:\Users\sebag\.soyfixo\respaldos\2026-12-13_2030.
+- Pendiente: 2 PDF del bucket technician-documents, carpeta 8689d14a-8b07-4e14-a58d-bc0f0fc1c33f, siguen en Storage.
+
+## 2026-12-13 · El contador por rubro muestra solo técnicos publicados (rama fix/category-counts-published-only)
+
+- `listCategories` contaba lo que la sesión podía leer: a un administrador le sumaba técnicos sin aprobar. Ahora filtra por estado verificado o activo. Sin cambios en la base de datos.
