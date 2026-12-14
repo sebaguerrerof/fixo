@@ -68,3 +68,7 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 ## 2026-12-14 · Flujo del cliente y sus métricas (tarea S18)
 
 - Actualizado `docs/product/FLUJO_CLIENTE.md`. Solo documentación; sin commit. Hallazgos por resolver: el panel compara "Agendadas" contra "Pagadas" aunque se puede agendar antes de pagar; no hay aviso por correo de propuestas; solo el rubro principal recibe solicitudes; 0 técnicos publicados.
+
+## 2026-12-14 · Aviso por correo de cada postulación de técnico (rama feat/application-alert-email)
+
+- Pedido del dueño. Se envía por Resend al enviar la postulación; requiere RESEND_API_KEY y FIXO_ADMIN_ALERT_EMAIL en Vercel (producción). Sin datos personales en el correo y sin cambios en la base de datos.
