@@ -38,6 +38,8 @@ function transformedCardPage({ cardStyle = "", wrapperStyle = "", strip = "" }) 
 }
 
 const pages = {
+  "/details-closed-ok": page(`${heading}<details><summary style="min-height:44px">Mas datos</summary><button>Dentro</button></details><button>Despues</button>`),
+  "/details-closed-small": page(`${heading}<details><summary style="min-height:44px">Mas datos</summary><button style="min-width:0;width:20px;height:20px;padding:0">x</button></details>`),
   "/scaled-card": transformedCardPage({ cardStyle: "transform:scale(.8);transform-origin:top left" }),
   "/scaled-ancestor": transformedCardPage({ wrapperStyle: "transform:scale(.8);transform-origin:top left" }),
   "/scaled-nonuniform": transformedCardPage({ cardStyle: "transform:scale(.5,1);transform-origin:top left" }),
@@ -246,6 +248,9 @@ const cases = [
   { name: "degradado no interpretable se informa como NO VERIFICADO", route: { path: "/gradient-unparsable", identify }, expect: (f) => f.some((x) => /NO VERIFICADO/.test(x)) },
   { name: "cobertura solo del borde superior del area ampliada falla", route: { path: "/covered-edge", identify }, expect: (f) => f.some((x) => /borde superior/.test(x) && /«Compacto»/.test(x)) },
 ];
+
+cases.push({ name: "un <details> cerrado no genera solapes falsos con lo que sigue", route: { path: "/details-closed-ok", identify }, expect: (f) => f.length === 0 });
+cases.push({ name: "el contenido de un <details> cerrado tambien se audita", route: { path: "/details-closed-small", identify }, expect: (f) => f.some((x) => /area tactil 20x20/.test(x)) });
 
 for (const space of otherSpaces) cases.push({ name: `interpolacion "in ${space}" se informa como NO VERIFICADO (no se interpola como sRGB)`, route: { path: spacePath(space), identify }, expect: (f) => f.some((x) => /NO VERIFICADO/.test(x)) });
 cases.push({ name: 'interpolacion "in srgb" explicita si esta soportada: se mide y pasa (centro purpura oscuro)', route: { path: "/space-srgb-explicit", identify }, expect: (f) => f.length === 0 });

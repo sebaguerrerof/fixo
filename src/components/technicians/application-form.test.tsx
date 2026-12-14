@@ -196,7 +196,7 @@ describe("ProfessionalApplicationForm: documents and photo (everything on one sc
   it("shows the state of the photo already sent", () => {
     const photoDocument = { ...uploaded, id: ID(9), requirement_id: null, document_type: "profile_photo", inspection_status: "clean", status: "pending" };
     view = mount(<ProfessionalApplicationForm application={application({ documents: [uploaded, photoDocument] })} categories={categories} requirements={requirements} />);
-    expect(view.container.textContent).toContain("Foto recibida · Inspección: Inspeccionado · Revisión: Pendiente");
+    expect(view.container.textContent).toContain("Foto recibida, en revisión");
     expect(view.container.querySelector("img")!.getAttribute("src")).toBe(`/api/technician-documents/${ID(9)}?vista=1`);
   });
 

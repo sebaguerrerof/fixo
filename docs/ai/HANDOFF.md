@@ -59,3 +59,8 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 ## 2026-12-14 · Sin historial en las vistas de técnico y cliente (rama fix/hide-history-for-users)
 
 - Pedido del dueño: se quita el historial de la postulación, del detalle de la solicitud del cliente y del detalle del trabajo (salvo para administración). Las observaciones de revisión siguen visibles. Sin cambios en la base de datos.
+
+## 2026-12-14 · Auditoría de interfaz en verde y textos más simples para el técnico (rama fix/ui-audit-and-technician-wording)
+
+- `ui-audit` fallaba desde el PR #55: medía los campos de un desplegable cerrado. Ahora los audita abiertos (dos autopruebas nuevas). Además, dos enlaces dentro de una frase usaban el enlace suelto.
+- Pedido del dueño: el técnico ve un solo estado por archivo subido y se oculta "Mis notificaciones" del trabajo a técnico y cliente. Administración no cambia.
