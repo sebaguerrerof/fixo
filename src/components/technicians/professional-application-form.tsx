@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
@@ -14,7 +15,7 @@ import { shrinkImage } from "@/lib/shrink-image";
 import type { ProfessionalApplication, ProfessionalRequirement } from "@/domain/technicians/application";
 import { professionalDraftSchema } from "@/domain/technicians/application";
 import { draftBlockers, submissionBlockers } from "@/domain/technicians/review-blockers";
-import { applicationStateLabel, documentReviewLabel, inspectionStateLabel } from "@/domain/technicians/application-labels";
+import { applicationStateLabel, documentStatusSummary } from "@/domain/technicians/application-labels";
 
 const csv = (value: FormDataEntryValue | null) => String(value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
 const fileInput = "h-auto min-h-11 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-secondary-foreground";
@@ -98,7 +99,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
                 <p className="font-semibold">{r.description}</p>
                 <p className="text-sm">{r.kind === "legal" ? "Requisito legal confirmado" : r.kind === "internal" ? `Criterio interno ${brand.name}` : "Información opcional"} · {r.required ? "Obligatorio" : "Opcional"}</p>
                 {r.source_url ? <a className="inline-flex min-h-11 items-center text-sm text-primary underline" href={r.source_url} rel="noopener noreferrer" target="_blank">Consultar fuente</a> : null}
-                {current ? <p className="text-sm font-medium">Recibido · Inspección: {inspectionStateLabel(current.inspection_status)} · Revisión: {documentReviewLabel(current.status)}{current.review_reason ? ` · ${current.review_reason}` : ""}</p> : null}
+                {current ? <p className="text-sm font-medium">{documentStatusSummary("file", current)}{current.review_reason ? ` · ${current.review_reason}` : ""}</p> : null}
                 <Field htmlFor={f(`file-${r.id}`)} label={current ? "Reemplazar archivo" : "Subir archivo"}>
                   <Input accept="application/pdf,image/png,image/jpeg" className={fileInput} disabled={pending || locked} id={f(`file-${r.id}`)} onChange={(event) => { void pick(r.id, event.currentTarget, (file) => { const body = new FormData(); body.set("requirement", r.id); body.set("file", file); return uploadProfessionalDocument(body); }, { maxSide: 2400, above: 2_500_000 }); }} type="file" />
                 </Field>
@@ -113,7 +114,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           <p className="max-w-prose text-sm leading-6 text-muted-foreground">Con una foto clara de tu rostro, de frente, los clientes confían más. El equipo la revisa antes de que pueda mostrarse en tu perfil público.</p>
           <div className="flex items-center gap-4">
             {photo && photo.inspection_status === "clean" ? <PlainImage alt="Tu foto de perfil" className="size-24 rounded-full border border-border object-cover" height={96} src={`/api/technician-documents/${photo.id}?vista=1`} width={96} /> : null}
-            {photo ? <p className="text-sm font-medium">Foto recibida · Inspección: {inspectionStateLabel(photo.inspection_status)} · Revisión: {documentReviewLabel(photo.status)}</p> : null}
+            {photo ? <p className="text-sm font-medium">{documentStatusSummary("photo", photo)}</p> : null}
           </div>
           <Field htmlFor={f("photo")} label={photo ? "Cambiar foto" : "Subir foto"}>
             <Input accept="image/png,image/jpeg" className={fileInput} disabled={pending || locked} id={f("photo")} onChange={(event) => { void pick("photo", event.currentTarget, (file) => { const body = new FormData(); body.set("file", file); return uploadProfilePhoto(body); }, { maxSide: 1200, above: 0 }); }} type="file" />
@@ -129,7 +130,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
             </Alert>
           ) : null}
           <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="consent" required /><span className="text-sm">Confirmo que los antecedentes declarados son veraces y autorizo a {brand.name} a revisar esta postulación y sus documentos.</span></CheckboxRow>
-          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="publication" required /><span className="text-sm">Autorizo que {brand.name} publique, si mi postulación es aprobada, los campos profesionales indicados en la <TextLink className="underline" href="/privacidad">Política de privacidad</TextLink>.</span></CheckboxRow>
+          <CheckboxRow className="items-start"><Checkbox disabled={pending || locked} name="publication" required /><span className="text-sm">Autorizo que {brand.name} publique, si mi postulación es aprobada, los campos profesionales indicados en la <Link className="font-semibold text-primary underline" href="/privacidad">Política de privacidad</Link>.</span></CheckboxRow>
           <div className="flex flex-wrap gap-3">
             <Button disabled={pending || locked || missing.length > 0} loading={pending} type="submit">Enviar a revisión</Button>
           </div>

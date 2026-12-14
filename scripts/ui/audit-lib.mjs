@@ -72,6 +72,9 @@ export async function auditRoute({ browser, base, route, scheme, viewport }) {
       if (!found) failures.push(`no aparece el elemento identificador ${identify.selector} /${identify.text}/ visible (pagina vacia, distinta u oculta por visibility/display/opacity)`);
     }
     if (failures.length === 0) {
+      // Closed <details> are audited open: their fields are reachable by users, and while closed Chromium still reports boxes for
+      // them, which would read as overlaps with whatever follows.
+      await page.evaluate(() => { for (const details of document.querySelectorAll("details:not([open])")) details.open = true; });
       // Reveal everything that animates in on scroll, then measure from the top.
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 350) { window.scrollTo(0, y); await new Promise((resolve) => setTimeout(resolve, 60)); } window.scrollTo(0, 0); });
       await page.waitForTimeout(300);

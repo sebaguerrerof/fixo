@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
-import { TextLink } from "@/components/ui/text-link";
+import Link from "next/link";
 import { updateProfileAction } from "@/app/perfil/actions";
 import { profileUpdateSchema } from "@/domain/auth/account";
 export interface OwnProfile {firstName:string;lastName:string;phone:string;email:string;fullName:string;role:string;accountStatus:string;createdAt:string;termsAccepted:boolean;technician:{city:string;headline:string;bio:string;coverageAreas:string;status:string;categoryIds:string[]}|null}
@@ -18,7 +18,7 @@ export function ProfileForm({profile}:{profile:OwnProfile}) {
           <Field htmlFor={f(name)} key={name} label={label}><Input autoComplete={name === "firstName" ? "given-name" : name === "lastName" ? "family-name" : "tel"} defaultValue={value} id={f(name)} inputMode={name === "phone" ? "tel" : undefined} maxLength={name === "phone" ? 24 : 60} name={name} required type={name === "phone" ? "tel" : "text"} /></Field>
         ))}
       </div>
-      {profile.technician ? <p className="text-sm text-muted-foreground">Tus datos profesionales, documentos y revisión están en <TextLink className="underline" href="/tecnico/perfil">Mi perfil profesional</TextLink>.</p> : null}
+      {profile.technician ? <p className="text-sm text-muted-foreground">Tus datos profesionales, documentos y revisión están en <Link className="font-semibold text-primary underline" href="/tecnico/perfil">Mi perfil profesional</Link>.</p> : null}
       {message ? <div aria-live="polite" role="status"><Alert tone="info">{message}</Alert></div> : null}
       <Button disabled={pending} loading={pending} type="submit">Guardar perfil</Button>
     </form>;
