@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSupabaseServerClient } from "@/integrations/supabase/server-client";
 import { requireServerRole } from "@/services/auth/server-authentication-service";
+import { sendNewApplicationAlert } from "@/services/notifications/admin-alert-email";
 import { professionalDraftSchema } from "@/domain/technicians/application";
 import { publicationDocuments } from "@/domain/legal/acceptance";
 import { inspectContent } from "../../../../scripts/lib/inspect-document.mjs";
@@ -17,11 +18,12 @@ export async function saveProfessionalDraft(raw:unknown,revision:number,operatio
 /** Guarda lo escrito y envía en un solo paso: enviar nunca descarta cambios sin guardar. */
 export async function submitProfessionalApplication(raw:unknown,revision:number,consent:boolean,publication:boolean,saveOperationId:string,operationId:string):Promise<ProfessionalActionResult&{saved?:boolean}>{
  let saved=false;
- try{await requireServerRole(["technician"]);const payload=professionalDraftSchema.parse(raw);z.number().int().positive().parse(revision);z.uuid().parse(saveOperationId);z.uuid().parse(operationId);if(consent!==true||publication!==true)throw new Error("Consentimiento y autorización de publicación requeridos");
+ try{const actor=await requireServerRole(["technician"]);const payload=professionalDraftSchema.parse(raw);z.number().int().positive().parse(revision);z.uuid().parse(saveOperationId);z.uuid().parse(operationId);if(consent!==true||publication!==true)throw new Error("Consentimiento y autorización de publicación requeridos");
  const client=await getSupabaseServerClient();
  const draft=await client.rpc("save_professional_application",{payload,expected_revision:revision,operation_id:saveOperationId});if(draft.error)throw draft.error;saved=true;
  const authorized=await client.rpc("record_legal_acceptance",{documents:publicationDocuments(),source:"application"});if(authorized.error)throw authorized.error;
- const result=await client.rpc("submit_professional_application",{expected_revision:z.number().int().positive().parse(draft.data),consent,operation_id:operationId});if(result.error)throw result.error;refresh();return{ok:true,message:"Postulación enviada a revisión. Puedes consultar aquí su estado."};}
+ const result=await client.rpc("submit_professional_application",{expected_revision:z.number().int().positive().parse(draft.data),consent,operation_id:operationId});if(result.error)throw result.error;
+ await sendNewApplicationAlert({technicianId:actor.id,categoryId:payload.primaryCategory,city:payload.city,operationId});refresh();return{ok:true,message:"Postulación enviada a revisión. Puedes consultar aquí su estado."};}
  catch{if(saved){refresh();return{ok:false,saved,message:"Guardamos tus datos, pero no pudimos enviar. Sube tu cédula, confirma las dos declaraciones y revisa que tengas rubro principal y comuna."};}
  return{ok:false,saved,message:"No pudimos guardar ni enviar. Revisa los datos, confirma el consentimiento y la autorización de publicación y actualiza la página si cambió la versión."};}
 }
