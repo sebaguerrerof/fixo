@@ -13,7 +13,7 @@ export const metadata = { title: "Mi perfil profesional" };
 
 /**
  * The technician's single professional page: status and the reviewer's notes, the declared data (editable while the application
- * allows it), the documents and the history. It reads the application itself, so it also works before any category is chosen.
+ * allows it) and the documents. It reads the application itself, so it also works before any category is chosen.
  */
 export default async function TechnicianProfilePage() {
   const application = await loadProfessionalApplication();

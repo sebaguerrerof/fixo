@@ -14,7 +14,7 @@ import { shrinkImage } from "@/lib/shrink-image";
 import type { ProfessionalApplication, ProfessionalRequirement } from "@/domain/technicians/application";
 import { professionalDraftSchema } from "@/domain/technicians/application";
 import { draftBlockers, submissionBlockers } from "@/domain/technicians/review-blockers";
-import { applicationStateLabel, documentReviewLabel, inspectionStateLabel, professionalEventLabel } from "@/domain/technicians/application-labels";
+import { applicationStateLabel, documentReviewLabel, inspectionStateLabel } from "@/domain/technicians/application-labels";
 
 const csv = (value: FormDataEntryValue | null) => String(value ?? "").split(",").map((v) => v.trim()).filter(Boolean);
 const fileInput = "h-auto min-h-11 py-2 file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-secondary-foreground";
@@ -177,18 +177,6 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         </fieldset>
         </details>
       </form>
-
-      <section className="rounded-lg border border-border bg-card p-5">
-        <h2 className="text-2xl">Historial de la postulación</h2>
-        <ul className="mt-4 divide-y divide-border">
-          {a.history.slice(0, 30).map((e) => (
-            <li className="py-3 text-sm first:pt-0" key={e.id}>
-              <p>{e.reason}</p>
-              <p className="text-muted-foreground">{new Date(e.created_at).toLocaleString("es-CL", { timeZone: "America/Santiago" })} · {e.next_state ? applicationStateLabel(e.next_state) : professionalEventLabel(e.action)}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }
