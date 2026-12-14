@@ -55,3 +55,7 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 ## 2026-12-13 · El contador por rubro muestra solo técnicos publicados (rama fix/category-counts-published-only)
 
 - `listCategories` contaba lo que la sesión podía leer: a un administrador le sumaba técnicos sin aprobar. Ahora filtra por estado verificado o activo. Sin cambios en la base de datos.
+
+## 2026-12-14 · Sin historial en las vistas de técnico y cliente (rama fix/hide-history-for-users)
+
+- Pedido del dueño: se quita el historial de la postulación, del detalle de la solicitud del cliente y del detalle del trabajo (salvo para administración). Las observaciones de revisión siguen visibles. Sin cambios en la base de datos.
