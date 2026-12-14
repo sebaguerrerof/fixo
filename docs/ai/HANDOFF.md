@@ -64,3 +64,7 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 
 - `ui-audit` fallaba desde el PR #55: medía los campos de un desplegable cerrado. Ahora los audita abiertos (dos autopruebas nuevas). Además, dos enlaces dentro de una frase usaban el enlace suelto.
 - Pedido del dueño: el técnico ve un solo estado por archivo subido y se oculta "Mis notificaciones" del trabajo a técnico y cliente. Administración no cambia.
+
+## 2026-12-14 · Flujo del cliente y sus métricas (tarea S18)
+
+- Actualizado `docs/product/FLUJO_CLIENTE.md`. Solo documentación; sin commit. Hallazgos por resolver: el panel compara "Agendadas" contra "Pagadas" aunque se puede agendar antes de pagar; no hay aviso por correo de propuestas; solo el rubro principal recibe solicitudes; 0 técnicos publicados.
