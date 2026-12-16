@@ -37,6 +37,8 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
   const locked = ["suspended", "temporarily_suspended", "banned"].includes(a.profile.status);
   const photo = a.documents.find((d) => d.document_type === "profile_photo" && d.current_document);
   const canSend = ["draft", "needs_information", "rejected"].includes(a.state);
+  // Saving the profile or replacing the document puts a submitted application back in draft, out of the review queue.
+  const inReview = a.state === "submitted";
   const missing = canSend ? [...draftBlockers(typed).map((item) => `Completa: ${item}`), ...submissionBlockers(a, requirements)] : [];
   async function execute(at: string, run: () => Promise<{ ok: boolean; message: string; saved?: boolean }>) {
     setPending(true); setFeedback(null);
@@ -74,7 +76,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         <h2 className="text-2xl">{a.name}</h2>
         <p>Postulación: <strong>{applicationStateLabel(a.state)}</strong> · {a.published ? "Publicada en el directorio" : "Pendiente de publicación"}</p>
         {a.review_reason ? <Alert tone="warning" title="Observación del equipo">{a.review_reason}</Alert> : null}
-        {a.state === "submitted" ? <Alert tone="success" title="Recibimos tu postulación">El equipo está revisando tu cédula. Cuando termine, el estado de tu perfil cambiará aquí. Mientras tanto puedes completar tu perfil más abajo.</Alert> : null}
+        {a.state === "submitted" ? <Alert tone="success" title="Recibimos tu postulación">El equipo está revisando tu cédula. No tienes que hacer nada más. Cuando te aprobemos podrás completar tu presentación, tu experiencia y tu disponibilidad.</Alert> : null}
         {a.state === "approved" ? <Alert tone="success" title="Tu perfil está aprobado">Puedes completar o corregir tu presentación, tu experiencia y tu disponibilidad cuando quieras; no necesitas una nueva revisión. Solo si cambias tus rubros el equipo vuelve a revisar tu perfil.</Alert> : null}
         <div><TextLink className="underline" href="/perfil">Editar nombre y contacto privado</TextLink></div>
       </section>
@@ -100,9 +102,9 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
                 <p className="text-sm">{r.kind === "legal" ? "Requisito legal confirmado" : r.kind === "internal" ? `Criterio interno ${brand.name}` : "Información opcional"} · {r.required ? "Obligatorio" : "Opcional"}</p>
                 {r.source_url ? <a className="inline-flex min-h-11 items-center text-sm text-primary underline" href={r.source_url} rel="noopener noreferrer" target="_blank">Consultar fuente</a> : null}
                 {current ? <p className="text-sm font-medium">{documentStatusSummary("file", current)}{current.review_reason ? ` · ${current.review_reason}` : ""}</p> : null}
-                <Field htmlFor={f(`file-${r.id}`)} label={current ? "Reemplazar archivo" : "Subir archivo"}>
+                {inReview && current && current.status !== "rejected" && !["unsafe", "error"].includes(current.inspection_status) ? null : <Field htmlFor={f(`file-${r.id}`)} label={current ? "Reemplazar archivo" : "Subir archivo"}>
                   <Input accept="application/pdf,image/png,image/jpeg" className={fileInput} disabled={pending || locked} id={f(`file-${r.id}`)} onChange={(event) => { void pick(r.id, event.currentTarget, (file) => { const body = new FormData(); body.set("requirement", r.id); body.set("file", file); return uploadProfessionalDocument(body); }, { maxSide: 2400, above: 2_500_000 }); }} type="file" />
-                </Field>
+                </Field>}
                 {note(r.id)}
               </div>
             );
@@ -138,7 +140,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           {note("submit")}
         </section> : null}
 
-        <details className={panel} open={!canSend}>
+        {inReview ? null : <details className={panel} open={!canSend}>
         <summary className="flex min-h-11 cursor-pointer items-center text-2xl font-bold">{canSend ? "Completa tu perfil (opcional)" : "Tu perfil profesional"}</summary>
         <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">Un perfil completo se ve mejor en el directorio. Si lo dejas en blanco, mostramos tu rubro y tu comuna.</p>
         <fieldset className="mt-5 space-y-5" disabled={pending || locked}>
@@ -176,7 +178,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
             {note("profile")}
           </div>
         </fieldset>
-        </details>
+        </details>}
       </form>
     </div>
   );

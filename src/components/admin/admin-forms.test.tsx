@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { byText, check, deferred, field, flush, mount, setValue, submit } from "@/test/form-helpers";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-const review = vi.hoisted(() => ({ decideProfessionalApplication: vi.fn(), reviewProfessionalDocument: vi.fn() }));
+const review = vi.hoisted(() => ({ approveTechnician: vi.fn(), decideProfessionalApplication: vi.fn(), reviewProfessionalDocument: vi.fn() }));
 const requirements = vi.hoisted(() => ({ applyRequirements: vi.fn(), previewRequirementFile: vi.fn() }));
 const users = vi.hoisted(() => ({ changeAccountAction: vi.fn(), observeUserAction: vi.fn(), invitationAction: vi.fn(), revokeInvitationAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -14,7 +14,7 @@ vi.mock("@/app/admin/requisitos/actions", () => requirements);
 
 import { AccountControls } from "@/components/admin/account-controls";
 import { InvitationsPanel } from "@/components/admin/invitations-panel";
-import { ProfessionalDecisionForm, RequirementVersionForm } from "@/components/admin/professional-review";
+import { ProfessionalDecisionForm, QuickApproval, RequirementVersionForm } from "@/components/admin/professional-review";
 import { RequirementImportPanel } from "@/components/admin/requirement-import-panel";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -64,6 +64,24 @@ describe("ProfessionalDecisionForm (admin decides on an application or a documen
     expect(byText<HTMLButtonElement>(form(), "button[type=submit]", "Registrar revisión").getAttribute("aria-busy")).toBe("true");
     pending.resolve({ ok: true, message: "Registrado" }); await flush();
     expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("QuickApproval (one button for documents and application)", () => {
+  const button = () => byText<HTMLButtonElement>(view!.container, "button", "Aprobar y publicar");
+  it("approves in one click, with the documents on screen, the revision and an operation id, and refreshes", async () => {
+    review.approveTechnician.mockResolvedValue({ ok: true, message: "Técnico aprobado y publicado." });
+    view = mount(<QuickApproval blockers={[]} documents={["d-1", "d-2"]} includesPhoto revision={4} target="t" />);
+    button().click(); await flush();
+    expect(review.approveTechnician).toHaveBeenCalledWith({ target: "t", expected_revision: 4, documents: ["d-1", "d-2"], operation_id: expect.stringMatching(UUID) });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(alertText()).toContain("aprobado y publicado");
+  });
+
+  it("is disabled and explains why while something blocks it", () => {
+    view = mount(<QuickApproval blockers={["Falta que termine la inspección"]} documents={[]} includesPhoto={false} revision={1} target="t" />);
+    expect(button().disabled).toBe(true);
+    expect(view.container.textContent).toContain("Falta que termine la inspección");
   });
 });
 

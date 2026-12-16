@@ -24,7 +24,6 @@ const filters: readonly { readonly value: "all" | TechnicianStatus; readonly lab
 
 function recommendedAction(status: TechnicianStatus): { readonly next: TechnicianStatus; readonly label: string } | null {
   switch (status) {
-    case "pending_verification": return { next: "verified", label: "Verificar" };
     case "verified": return { next: "active", label: "Activar" };
     case "active": return { next: "temporarily_suspended", label: "Suspender" };
     case "temporarily_suspended":
@@ -92,6 +91,9 @@ export function TechnicianManagementPanel({ initialTechnicians }: { readonly ini
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {technician.status === "pending_verification" ? (
+                    <Link className={buttonVariants({ size: "sm" })} href={`/admin/postulaciones/${technician.id}`}><CheckCircle2 aria-hidden="true" className="size-4" />Revisar y aprobar</Link>
+                  ) : null}
                   {action ? (
                     <Button onClick={() => { void applyQuickAction(technician, action.next, action.label); }} size="sm" variant={action.next === "temporarily_suspended" ? "destructive" : "default"}>
                       {action.next === "verified" || action.next === "active" ? <CheckCircle2 aria-hidden="true" className="size-4" /> : <ShieldAlert aria-hidden="true" className="size-4" />}{action.label}

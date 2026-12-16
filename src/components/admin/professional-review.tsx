@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
-import { decideProfessionalApplication, reviewProfessionalDocument } from "@/app/admin/postulaciones/actions";
+import { approveTechnician, decideProfessionalApplication, reviewProfessionalDocument } from "@/app/admin/postulaciones/actions";
 import { applyRequirements } from "@/app/admin/requisitos/actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,34 @@ export function ProfessionalDecisionForm({ target, revision, documentId, state, 
       <Button disabled={pending} loading={pending} type="submit">Registrar revisión</Button>
       {message ? <div aria-live="polite"><Alert tone="info">{message}</Alert></div> : null}
     </form>
+  );
+}
+
+/** La aprobación normal: el administrador mira la cédula y aprueba documentos y postulación con un solo botón. */
+export function QuickApproval({ target, revision, documents, blockers, includesPhoto }: { target: string; revision: number; documents: readonly string[]; blockers: readonly string[]; includesPhoto: boolean }) {
+  const [saving, setPending] = useState(false), [message, setMessage] = useState("");
+  const [refreshing, startTransition] = useTransition();
+  const pending = saving || refreshing;
+  const router = useRouter();
+  async function approve() {
+    setPending(true); setMessage("");
+    try {
+      const result = await approveTechnician({ target, expected_revision: revision, documents: [...documents], operation_id: crypto.randomUUID() });
+      setMessage(result.message); startTransition(() => router.refresh());
+    } catch { setMessage("No pudimos completar la aprobación."); } finally { setPending(false); }
+  }
+  return (
+    <div className="space-y-3">
+      {blockers.length ? (
+        <Alert title="Aún no se puede aprobar" tone="warning">
+          <ul className="list-disc space-y-1 pl-4">{blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul>
+        </Alert>
+      ) : (
+        <p className="text-sm text-muted-foreground">Mira la cédula en esta página. Si está bien, aprueba: se aprueba{includesPhoto ? "n la cédula y la foto" : " la cédula"} y el perfil queda publicado.</p>
+      )}
+      <Button className="w-full" disabled={pending || blockers.length > 0} loading={pending} onClick={() => { void approve(); }} type="button">Aprobar y publicar</Button>
+      {message ? <div aria-live="polite"><Alert tone="info">{message}</Alert></div> : null}
+    </div>
   );
 }
 
