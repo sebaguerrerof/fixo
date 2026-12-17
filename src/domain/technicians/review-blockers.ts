@@ -27,7 +27,10 @@ export function draftBlockers(fields: { primaryCategory: string }): string[] {
 export function approvalBlockers(application: Application, requirements: readonly ProfessionalRequirement[]): string[] {
   // Una postulación que volvió a borrador pero ya tiene el consentimiento del técnico también se puede aprobar; la base exige además que su autorización de publicación siga vigente.
   const reviewable = application.state === "submitted" || (application.state === "draft" && Boolean(application.consent_at));
-  const state = reviewable ? [] : [`La postulación no está enviada a revisión (estado: ${applicationStateLabel(application.state)}).`];
+  const unsent = application.state === "draft" && !application.consent_at;
+  const state = reviewable ? [] : [unsent
+    ? "El técnico aún no envió su postulación ni aceptó la autorización de publicación (estado: Borrador). Pídele que entre a su postulación y pulse «Enviar a revisión»."
+    : `La postulación no está enviada a revisión (estado: ${applicationStateLabel(application.state)}).`];
   if (!requirements.length) return [...state, "No hay requisitos configurados para el rubro principal."];
   return [...state, ...requirements.filter((r) => r.required).flatMap((r) => {
     const document = currentFor(application, r);

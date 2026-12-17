@@ -77,6 +77,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
         <p>Postulación: <strong>{applicationStateLabel(a.state)}</strong> · {a.published ? "Publicada en el directorio" : "Pendiente de publicación"}</p>
         {a.review_reason ? <Alert tone="warning" title="Observación del equipo">{a.review_reason}</Alert> : null}
         {a.state === "submitted" ? <Alert tone="success" title="Recibimos tu postulación">El equipo está revisando tu cédula. No tienes que hacer nada más. Cuando te aprobemos podrás completar tu presentación, tu experiencia y tu disponibilidad.</Alert> : null}
+        {a.state === "draft" && !missing.length ? <Alert tone="warning" title="Falta un paso: enviar a revisión">Ya cargaste tus documentos, pero tu postulación todavía no está enviada. Baja hasta «Enviar a revisión», acepta las dos autorizaciones y pulsa el botón. Mientras no la envíes, el equipo no puede aprobarte.</Alert> : null}
         {a.state === "approved" ? <Alert tone="success" title="Tu perfil está aprobado">Puedes completar o corregir tu presentación, tu experiencia y tu disponibilidad cuando quieras; no necesitas una nueva revisión. Solo si cambias tus rubros el equipo vuelve a revisar tu perfil.</Alert> : null}
         <div><TextLink className="underline" href="/perfil">Editar nombre y contacto privado</TextLink></div>
       </section>
