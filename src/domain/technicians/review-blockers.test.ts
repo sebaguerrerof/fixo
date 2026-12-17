@@ -33,7 +33,7 @@ describe("approvalBlockers", () => {
 describe("a draft that was already submitted", () => {
   it("can be approved when it kept the technician's consent, and not otherwise", () => {
     expect(approvalBlockers({ ...app([document()], "draft"), consent_at: "2026-12-16T10:26:48Z" }, requirements)).toEqual([]);
-    expect(approvalBlockers({ ...app([document()], "draft"), consent_at: null }, requirements)).toEqual([expect.stringContaining("Borrador")]);
+    expect(approvalBlockers({ ...app([document()], "draft"), consent_at: null }, requirements)).toEqual([expect.stringContaining("Enviar a revisión")]);
     expect(approvalBlockers({ ...app([document()], "needs_information"), consent_at: "2026-12-16T10:26:48Z" }, requirements)).toEqual([expect.stringContaining("no está enviada")]);
   });
 

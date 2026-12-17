@@ -106,6 +106,14 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
     expect(view.container.querySelector("div[aria-live=polite][role=status]")!.textContent).toContain("Aún falta un documento");
   });
 
+  it("a draft with the document already uploaded tells the technician the last step is sending it; without the document it does not", () => {
+    view = mount(<ProfessionalApplicationForm application={application({ state: "draft", documents: [uploaded] })} categories={categories} requirements={requirements} />);
+    expect(view.container.textContent).toContain("Falta un paso: enviar a revisión");
+    view.unmount();
+    view = mount(<ProfessionalApplicationForm application={application({ state: "draft" })} categories={categories} requirements={requirements} />);
+    expect(view.container.textContent).not.toContain("Falta un paso: enviar a revisión");
+  });
+
   it("lists the missing mandatory document and keeps sending disabled until it is uploaded", () => {
     const button = sendButton;
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
