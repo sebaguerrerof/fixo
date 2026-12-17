@@ -76,3 +76,9 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 ## 2026-12-16 · Aprobar a un técnico en un paso (rama fix/technician-approval-flow)
 
 - Pedido del dueño. "Verificar" y "Abrir revisión" llevaban a un cambio de estado que la base rechaza sin postulación aprobada: ahora abren la postulación, que tiene un solo botón "Aprobar y publicar" (documentos a la vista + postulación). Con la postulación en revisión, el técnico no ve "Guardar cambios" ni "Reemplazar archivo", que la devolvían a borrador. Sin cambios en la base de datos.
+
+## 2026-12-17 · Subir un documento ya no saca la postulación de revisión (rama fix/upload-keeps-submitted-review)
+
+- Causa de que Javier quedara en Borrador: `register_professional_document` devolvía la postulación a borrador con cualquier subida, aunque estuviera enviada. Ahora, si está enviada, sigue en revisión (sube la versión y el estado del perfil no cambia). Si estaba aprobada, vuelve a borrador y se despublica, igual que antes.
+- Migración nueva `20261217090000_upload_keeps_application_in_review.sql` (solo reemplaza esa función) y prueba `supabase/tests/19_upload_keeps_review.test.sql`. NO aplicada en producción: requiere autorización.
+- Javier debe reenviar su postulación (confirmar las dos declaraciones) para volver a la cola.
