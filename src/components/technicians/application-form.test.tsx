@@ -143,8 +143,24 @@ describe("ProfessionalApplicationForm: sending to review (consent)", () => {
     expect(actions.saveProfessionalDraft.mock.calls[0][0].specialties).toEqual(["Tapicería", "Soldadura"]);
   });
 
-  it("an application that is already approved or under review offers no way to send it again, only to save the profile", () => {
-    for (const state of ["approved", "submitted"]) {
+  it("under review nothing can withdraw it: no profile form, no save button and no replacing the document (the photo stays available)", () => {
+    view = mount(<ProfessionalApplicationForm application={application({ state: "submitted", documents: [uploaded] })} categories={categories} requirements={requirements} />);
+    expect(form().querySelector("button")).toBeNull();
+    expect(form().querySelector("fieldset")).toBeNull();
+    expect(view.container.querySelectorAll("input[type=file]")).toHaveLength(1);
+    expect(view.container.querySelector("input[type=file]")!.getAttribute("accept")).toBe("image/png,image/jpeg");
+  });
+
+  it("under review a rejected or unreadable document can still be replaced", () => {
+    for (const patch of [{ status: "rejected" }, { inspection_status: "unsafe" }, { inspection_status: "error" }]) {
+      view = mount(<ProfessionalApplicationForm application={application({ state: "submitted", documents: [{ ...uploaded, ...patch }] })} categories={categories} requirements={requirements} />);
+      expect(view.container.querySelectorAll("input[type=file]"), JSON.stringify(patch)).toHaveLength(2);
+      view.unmount(); view = null;
+    }
+  });
+
+  it("an application that is already approved offers no way to send it again, only to save the profile", () => {
+    for (const state of ["approved"]) {
       view = mount(<ProfessionalApplicationForm application={application({ state })} categories={categories} requirements={requirements} />);
       expect(form().querySelector("button[type=submit]"), state).toBeNull();
       expect(byText<HTMLButtonElement>(form(), "button", "Guardar cambios").disabled, state).toBe(false);

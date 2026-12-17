@@ -72,3 +72,7 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 ## 2026-12-14 · Aviso por correo de cada postulación de técnico (rama feat/application-alert-email)
 
 - Pedido del dueño. Se envía por Resend al enviar la postulación; requiere RESEND_API_KEY y FIXO_ADMIN_ALERT_EMAIL en Vercel (producción). Sin datos personales en el correo y sin cambios en la base de datos.
+
+## 2026-12-16 · Aprobar a un técnico en un paso (rama fix/technician-approval-flow)
+
+- Pedido del dueño. "Verificar" y "Abrir revisión" llevaban a un cambio de estado que la base rechaza sin postulación aprobada: ahora abren la postulación, que tiene un solo botón "Aprobar y publicar" (documentos a la vista + postulación). Con la postulación en revisión, el técnico no ve "Guardar cambios" ni "Reemplazar archivo", que la devolvían a borrador. Sin cambios en la base de datos.

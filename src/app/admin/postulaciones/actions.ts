@@ -15,3 +15,12 @@ export async function reviewProfessionalDocument(raw:unknown){
  const client=await getSupabaseServerClient();const r=await client.rpc("admin_review_professional_document",args);if(r.error)throw r.error;refresh();return{ok:true,message:"Revisión del documento registrada."};}
  catch{return{ok:false,message:"No se confirmó la revisión. Un documento en cuarentena no puede aprobarse."};}
 }
+/** Aprueba los documentos que el administrador tiene a la vista y la postulación, en una sola acción. La base vuelve a validar cada paso. */
+export async function approveTechnician(raw:unknown){
+ try{await requireServerRole(["moderator","superadmin"]);const args=z.object({target:z.uuid(),expected_revision:z.number().int().positive(),documents:z.array(z.uuid()).max(20),operation_id:z.uuid()}).strict().parse(raw);
+ const client=await getSupabaseServerClient();
+ for(const id of args.documents){const r=await client.rpc("admin_review_professional_document",{document_id:id,decision:"approved",reason:"Revisado y aprobado junto con la postulación"});if(r.error)throw r.error;}
+ const r=await client.rpc("admin_decide_professional_application",{target:args.target,decision:"approved",expected_revision:args.expected_revision,reason:"Identidad revisada y postulación aprobada",operation_id:args.operation_id});if(r.error)throw r.error;
+ refresh();return{ok:true,message:"Técnico aprobado y publicado."};}
+ catch{refresh();return{ok:false,message:"No pudimos completar la aprobación. Recarga la página para ver en qué quedó e inténtalo de nuevo."};}
+}

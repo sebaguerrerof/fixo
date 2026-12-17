@@ -36,3 +36,16 @@ export function approvalBlockers(application: Application, requirements: readonl
     return [];
   })];
 }
+
+/** Lo que impide aprobar en un solo paso: igual que approvalBlockers, salvo que un documento pendiente se aprueba junto con la postulación. */
+export function quickApprovalBlockers(application: Application, requirements: readonly ProfessionalRequirement[]): string[] {
+  const documents = application.documents.map((d) => (d.status === "pending" ? { ...d, status: "approved" } : d));
+  return approvalBlockers({ state: application.state, documents }, requirements);
+}
+
+/** Documentos que se aprueban junto con la postulación: los obligatorios vigentes y la foto, si están inspeccionados y pendientes. */
+export function quickApprovalDocuments(application: Application, requirements: readonly ProfessionalRequirement[]): string[] {
+  const required = requirements.filter((r) => r.required).flatMap((r) => currentFor(application, r) ?? []);
+  const photo = application.documents.filter((d) => d.current_document && d.document_type === "profile_photo");
+  return [...required, ...photo].filter((d) => d.inspection_status === "clean" && d.status === "pending").map((d) => d.id);
+}
