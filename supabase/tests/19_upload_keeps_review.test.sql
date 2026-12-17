@@ -15,16 +15,17 @@ insert into storage.objects(bucket_id,name,owner_id) values
 ('technician-documents','50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d1.pdf','50000000-0000-4000-8000-000000000001'),
 ('technician-documents','50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d2.pdf','50000000-0000-4000-8000-000000000001'),
 ('technician-documents','50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d3.pdf','50000000-0000-4000-8000-000000000001');
+select set_config('test.requirement',(select id::text from private.category_requirements where category_id='electricidad' and active and required),false);
 select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-000000000001","session_id":"50000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 set local role authenticated;
 select lives_ok($$select public.save_professional_application('{"city":"Ñuñoa","headline":"","bio":"","coverage":["Ñuñoa"],"categories":["electricidad"],"primaryCategory":"electricidad","specialties":[],"years":0,"price":0,"availability":"","portfolio":[]}'::jsonb,(public.professional_application()->>'revision')::integer,'50000000-0000-4000-8000-0000000000b1')$$,'a draft is saved');
-select lives_ok($$select public.register_professional_document('50000000-0000-4000-8000-0000000000d1',(select id from private.category_requirements where category_id='electricidad' and active and required),'50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d1.pdf',null)$$,'the identity document is registered');
+select lives_ok($$select public.register_professional_document('50000000-0000-4000-8000-0000000000d1',current_setting('test.requirement')::uuid,'50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d1.pdf',null)$$,'the identity document is registered');
 select lives_ok($$select public.submit_professional_application((public.professional_application()->>'revision')::integer,true,'50000000-0000-4000-8000-0000000000b2')$$,'the application is submitted');
 reset role;
 select is((select state from private.technician_applications where technician_id='50000000-0000-4000-8000-000000000001'),'submitted','it is under review');
 create temp table before_upload as select revision from private.technician_applications where technician_id='50000000-0000-4000-8000-000000000001';
 set local role authenticated;
-select lives_ok($$select public.register_professional_document('50000000-0000-4000-8000-0000000000d2',(select id from private.category_requirements where category_id='electricidad' and active and required),'50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d2.pdf','50000000-0000-4000-8000-0000000000d1')$$,'the document is replaced while under review');
+select lives_ok($$select public.register_professional_document('50000000-0000-4000-8000-0000000000d2',current_setting('test.requirement')::uuid,'50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d2.pdf','50000000-0000-4000-8000-0000000000d1')$$,'the document is replaced while under review');
 reset role;
 select ok((select state='submitted' and revision>(select revision from before_upload) from private.technician_applications where technician_id='50000000-0000-4000-8000-000000000001')
  and (select status from public.technician_profiles where user_id='50000000-0000-4000-8000-000000000001')='pending_verification','it stays in review, with a new revision');
@@ -34,7 +35,7 @@ update public.technician_documents set status='approved',inspection_status='clea
 update private.technician_applications set approved_fingerprint=private.professional_fingerprint(technician_id) where technician_id='50000000-0000-4000-8000-000000000001';
 update public.technician_profiles set status='active' where user_id='50000000-0000-4000-8000-000000000001';
 set local role authenticated;
-select lives_ok($$select public.register_professional_document('50000000-0000-4000-8000-0000000000d3',(select id from private.category_requirements where category_id='electricidad' and active and required),'50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d3.pdf','50000000-0000-4000-8000-0000000000d2')$$,'an approved technician replaces the document');
+select lives_ok($$select public.register_professional_document('50000000-0000-4000-8000-0000000000d3',current_setting('test.requirement')::uuid,'50000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-0000000000d3.pdf','50000000-0000-4000-8000-0000000000d2')$$,'an approved technician replaces the document');
 reset role;
 select ok((select state from private.technician_applications where technician_id='50000000-0000-4000-8000-000000000001')='draft' and not private.public_technician('50000000-0000-4000-8000-000000000001'),'then it goes back to draft and is unpublished');
 select * from finish();
