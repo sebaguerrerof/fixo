@@ -13,7 +13,7 @@ export const requirementSchema = z.object({id:z.uuid(),category_id:z.string(),re
 export type ProfessionalRequirement = z.infer<typeof requirementSchema>;
 export const professionalDocumentSchema=z.object({id:z.uuid(),requirement_id:z.uuid().nullable(),document_type:z.string(),status:z.string(),inspection_status:z.string(),inspection_engine:z.string().nullable(),detected_mime:z.string().nullable().optional(),current_document:z.boolean(),review_reason:z.string().nullable(),created_at:z.string()});
 export const professionalApplicationSchema=z.object({
- technician_id:z.uuid(),revision:z.number().int(),state:z.string(),primary_category:z.string().nullable(),availability:z.string(),portfolio:z.array(z.string()),review_reason:z.string().nullable(),published:z.boolean(),name:z.string(),
+ technician_id:z.uuid(),revision:z.number().int(),state:z.string(),primary_category:z.string().nullable(),availability:z.string(),portfolio:z.array(z.string()),review_reason:z.string().nullable(),consent_at:z.string().nullable().optional(),published:z.boolean(),name:z.string(),
  profile:z.object({city:z.string(),headline:z.string(),bio:z.string(),coverage_areas:z.array(z.string()),years_of_experience:z.number(),starting_price_clp:z.number(),status:z.string()}),
  categories:z.array(z.string()),specialties:z.array(z.string()),documents:z.array(professionalDocumentSchema),
  history:z.array(z.object({id:z.uuid(),actor_id:z.uuid().nullable(),action:z.string(),previous_state:z.string().nullable(),next_state:z.string().nullable(),reason:z.string(),created_at:z.string()})),

@@ -82,3 +82,8 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 - Causa de que Javier quedara en Borrador: `register_professional_document` devolvía la postulación a borrador con cualquier subida, aunque estuviera enviada. Ahora, si está enviada, sigue en revisión (sube la versión y el estado del perfil no cambia). Si estaba aprobada, vuelve a borrador y se despublica, igual que antes.
 - Migración nueva `20261217090000_upload_keeps_application_in_review.sql` (solo reemplaza esa función) y prueba `supabase/tests/19_upload_keeps_review.test.sql`. NO aplicada en producción: requiere autorización.
 - Javier debe reenviar su postulación (confirmar las dos declaraciones) para volver a la cola.
+
+## 2026-12-17 · El administrador puede aprobar una postulación en borrador con consentimiento vigente (rama fix/approve-draft-with-valid-consent)
+
+- Pedido del dueño tras el caso de Javier (Borrador por una edición posterior al envío). `admin_decide_professional_application` ahora acepta aprobar un borrador solo si `consent_at` está fijado y el técnico tiene aceptada la autorización de publicación activa; los requisitos y documentos se siguen validando. Rechazar o pedir antecedentes sigue exigiendo estado enviada.
+- Migración `20261217140000_approve_draft_with_valid_consent.sql` y prueba `supabase/tests/20_approve_draft_with_consent.test.sql`. El texto legal no cambia.
