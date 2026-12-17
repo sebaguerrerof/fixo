@@ -87,3 +87,9 @@ Pendiente: autorización para push/PR/merge, respaldo, aplicar la migración en 
 
 - Pedido del dueño tras el caso de Javier (Borrador por una edición posterior al envío). `admin_decide_professional_application` ahora acepta aprobar un borrador solo si `consent_at` está fijado y el técnico tiene aceptada la autorización de publicación activa; los requisitos y documentos se siguen validando. Rechazar o pedir antecedentes sigue exigiendo estado enviada.
 - Migración `20261217140000_approve_draft_with_valid_consent.sql` y prueba `supabase/tests/20_approve_draft_with_consent.test.sql`. El texto legal no cambia.
+
+## 2026-12-17 · Validador de inspección: ningún documento queda sin revisar (rama fix/inspection-watchdog)
+
+- Caso de Francisco Rojas: carnet y foto quedaron en cuarentena porque el revisor local falló 5 veces seguidas (racha de errores entre 10:24 y 12:11) y los trabajos pasaron a `dead`; desde entonces la cola decía vacía. Se reiniciaron a mano esos dos trabajos en producción (autorizado) y ambos salieron `clean`.
+- Migración `20261217170000_inspection_watchdog.sql`: `claim_professional_inspection` reencola cada trabajo `dead` cuyo documento sigue en `quarantined`/`error` pasados 30 minutos. Nunca toca documentos `clean` o `unsafe`. Prueba `supabase/tests/21_inspection_watchdog.test.sql`. NO aplicada en producción: requiere autorización.
+- Los documentos no se muestran sin inspección; el antivirus sigue siendo obligatorio.
