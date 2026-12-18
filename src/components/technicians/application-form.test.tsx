@@ -44,7 +44,7 @@ describe("ProfessionalApplicationForm: saving the draft", () => {
     await save();
     expect(actions.saveProfessionalDraft).toHaveBeenCalledTimes(1);
     const [data, revision, operationId] = actions.saveProfessionalDraft.mock.calls[0];
-    expect(data).toEqual({ city: "Providencia", headline: "Electricista certificada", bio: BIO, coverage: ["Providencia", "Ñuñoa"], categories: ["electricidad"], primaryCategory: "electricidad", specialties: ["Tableros", "Cortocircuitos"], years: 9, price: 25000, availability: "Lunes a viernes", portfolio: ["https://ejemplo.cl/trabajo-1"] });
+    expect(data).toEqual({ city: "Providencia", headline: "Electricista certificada", bio: BIO, coverage: ["Providencia", "Ñuñoa"], categories: ["electricidad"], primaryCategory: "electricidad", specialties: ["Tableros", "Cortocircuitos"], years: 9, price: 0, availability: "Lunes a viernes", portfolio: ["https://ejemplo.cl/trabajo-1"] });
     expect(revision).toBe(3);
     expect(operationId).toMatch(UUID);
     expect(view.container.querySelector("div[aria-live=polite][role=status]")!.textContent).toContain("Sin cambios");
@@ -87,7 +87,8 @@ describe("ProfessionalApplicationForm: saving the draft", () => {
   it("every field keeps the name the server action and the schema expect", () => {
     view = mount(<ProfessionalApplicationForm application={application()} categories={categories} requirements={requirements} />);
     const names = [...form().querySelectorAll("[name]")].map((node) => node.getAttribute("name"));
-    for (const name of ["city", "headline", "coverageAreas", "otherTrade", "otherText", "bio", "categories", "primaryCategory", "years", "price", "availability", "portfolio"]) expect(names, name).toContain(name);
+    expect(form().querySelector("[name=price]")).toBeNull();
+    for (const name of ["city", "headline", "coverageAreas", "otherTrade", "otherText", "bio", "categories", "primaryCategory", "years", "availability", "portfolio"]) expect(names, name).toContain(name);
   });
 });
 

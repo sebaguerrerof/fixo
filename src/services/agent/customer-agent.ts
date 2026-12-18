@@ -31,7 +31,7 @@ export const UNRESOLVED_REASONS = ["sin_politica", "fuera_de_alcance", "dato_no_
 export const CUSTOMER_TOOLS: Anthropic.Tool[] = [
   {
     name: "consultar_catalogo",
-    description: `Consulta el catálogo público de ${brand.name}: rubros disponibles y técnicos con perfil aprobado (nombre, enlace al perfil, rubros, comuna, experiencia, valor referencial y calificación). Úsala cuando el visitante pida ver técnicos o rubros.`,
+    description: `Consulta el catálogo público de ${brand.name}: rubros disponibles y técnicos con perfil aprobado (nombre, enlace al perfil, rubros, comuna, experiencia y calificación). Úsala cuando el visitante pida ver técnicos o rubros.`,
     strict: true,
     input_schema: {
       type: "object",
@@ -160,7 +160,7 @@ export class CustomerAgent {
       const technicians = await this.deps.catalog.search({ categoryId: category?.id, city: city || undefined, verifiedOnly: true, sort: "recommended" });
       return { content: JSON.stringify({
         rubros: categories.map((c) => ({ slug: c.slug, nombre: c.name, tecnicos: c.technicianCount })),
-        tecnicos: technicians.slice(0, 8).map((t) => ({ nombre: t.displayName, enlace: `/tecnicos/${t.slug}`, rubros: t.categoryNames ?? [], comuna: t.city, experienciaAnios: t.yearsOfExperience, valorReferencialClp: t.startingPriceClp, calificacion: t.metrics.reviewCount ? t.metrics.rating : null, calificaciones: t.metrics.reviewCount })),
+        tecnicos: technicians.slice(0, 8).map((t) => ({ nombre: t.displayName, enlace: `/tecnicos/${t.slug}`, rubros: t.categoryNames ?? [], comuna: t.city, experienciaAnios: t.yearsOfExperience, calificacion: t.metrics.reviewCount ? t.metrics.rating : null, calificaciones: t.metrics.reviewCount })),
       }) };
     } catch {
       return { isError: true, content: "El catálogo no está disponible ahora." };
