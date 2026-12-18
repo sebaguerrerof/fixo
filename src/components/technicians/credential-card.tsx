@@ -4,7 +4,7 @@ import { PlainImage } from "@/components/shared/plain-image";
 import { LogoMark } from "@/components/shared/logo";
 import { brand } from "@/design-system/brand";
 import { declaredTrades, type Technician } from "@/domain/entities/technician";
-import { cn, formatClp } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const APPROVED = ["active", "verified"];
 
@@ -67,7 +67,6 @@ export function CredentialCard({ technician, variant = "card", animateStamp = fa
           <Field label="Rubro">{declaredTrades(technician).join(", ") || "—"}</Field>
           <Field label="Comuna">{technician.city}</Field>
           <Field label="Experiencia">{technician.yearsOfExperience} años, declarada</Field>
-          <Field label="Valor ref."><span className="tabular">{technician.startingPriceClp > 0 ? formatClp(technician.startingPriceClp) : "A convenir"}</span></Field>
         </dl>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t-2 border-foreground px-4 py-3">

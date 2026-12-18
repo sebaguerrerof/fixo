@@ -8,7 +8,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { CredentialCard } from "@/components/technicians/credential-card";
 import { brand } from "@/design-system/brand";
 import { declaredTrades } from "@/domain/entities/technician";
-import { formatClp } from "@/lib/utils";
 import { TechnicianDirectoryService } from "@/services/technicians/technician-directory-service";
 import { hiringStatusText } from "@/components/shared/hiring-status";
 import { loadMarketplaceSettings } from "@/services/marketplace/marketplace-settings";
@@ -50,8 +49,7 @@ export default async function TechnicianProfilePage({ params }: { readonly param
             </section>
             <section className="border-t border-border pt-6">
               <h2 className="text-2xl">Información del servicio</h2>
-              <p className="mt-3">Valor referencial: <strong className="tabular">{technician.startingPriceClp > 0 ? formatClp(technician.startingPriceClp) : "A convenir"}</strong></p>
-              <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">El valor fue declarado por el técnico. {hiringStatusText(settings.paymentsSandboxOpen, "short")}</p>
+              <p className="mt-3 max-w-prose text-sm leading-6 text-muted-foreground">El valor se define en la cotización que envía el técnico. {hiringStatusText(settings.paymentsSandboxOpen, "short")}</p>
               <Link className={`${buttonVariants({ size: "lg" })} mt-4`} href={`/solicitar?tecnico=${technician.slug}`}>Pedir cotización a este técnico</Link>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">Solo este técnico verá tu solicitud durante 24 horas. Si no puede, podrás abrirla a otros.</p>
             </section>

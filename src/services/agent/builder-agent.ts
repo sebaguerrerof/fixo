@@ -68,7 +68,7 @@ export const BUILDER_TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "consultar_catalogo",
-    description: `Consulta el catálogo público de ${brand.name}: rubros disponibles y técnicos con perfil aprobado (nombre visible, rubros, comuna, experiencia, valor referencial y calificación).`,
+    description: `Consulta el catálogo público de ${brand.name}: rubros disponibles y técnicos con perfil aprobado (nombre visible, rubros, comuna, experiencia y calificación).`,
     strict: true,
     input_schema: {
       type: "object",
@@ -203,7 +203,7 @@ export class PolicyBuilderAgent {
         const technicians = await this.deps.catalog.search({ categoryId: category?.id, verifiedOnly: true, sort: "recommended" });
         return { content: JSON.stringify({
           rubros: categories.map((c) => ({ slug: c.slug, nombre: c.name, tecnicos: c.technicianCount })),
-          tecnicos: technicians.slice(0, 20).map((t) => ({ nombre: t.displayName, perfil: `${brand.domain}/tecnicos/${t.slug}`, rubros: t.categoryNames ?? [], comuna: t.city, experienciaAnios: t.yearsOfExperience, valorReferencialClp: t.startingPriceClp, calificacion: t.metrics.reviewCount ? t.metrics.rating : null, calificaciones: t.metrics.reviewCount })),
+          tecnicos: technicians.slice(0, 20).map((t) => ({ nombre: t.displayName, perfil: `${brand.domain}/tecnicos/${t.slug}`, rubros: t.categoryNames ?? [], comuna: t.city, experienciaAnios: t.yearsOfExperience, calificacion: t.metrics.reviewCount ? t.metrics.rating : null, calificaciones: t.metrics.reviewCount })),
         }) };
       }
       return { isError: true, content: `Herramienta desconocida: ${call.name}.` };

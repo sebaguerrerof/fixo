@@ -47,7 +47,7 @@ describe("CredentialCard", () => {
     render(<CredentialCard technician={technician} />);
     const text = container.textContent ?? "";
     for (const fact of ["Camila Rojas", "Electricista certificada", "Tableros eléctricos, Cortocircuitos", "Providencia", "9 años, declarada", "soyfixo.cl/tecnicos/camila-rojas"]) expect(text).toContain(fact);
-    expect(text).toMatch(/\$\s?25\.000/);
+    expect(text).not.toMatch(/25\.000|Valor ref/);
   });
 
   it("does not invent a serial number, a review date or a photo", () => {
@@ -101,9 +101,10 @@ describe("CredentialCard", () => {
     expect(container.querySelector("h3")!.textContent).toBe("Camila Rojas");
   });
 
-  it("falls back to 'A convenir' when no reference price was declared", () => {
-    render(<CredentialCard technician={{ ...technician, startingPriceClp: 0 }} />);
-    expect(container.textContent).toContain("A convenir");
+  it("never shows a reference price, even when the technician has one stored", () => {
+    render(<CredentialCard technician={technician} />);
+    expect(container.textContent).not.toContain("Valor ref");
+    expect(container.textContent).not.toContain("A convenir");
   });
 });
 

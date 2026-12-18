@@ -54,7 +54,7 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
     // La presentación es opcional: si no escribe una, se arma con el rubro principal y la comuna para que el perfil no quede vacío.
     const primaryName = categories.find((c) => c.id === data.get("primaryCategory"))?.name;
     const headline = String(data.get("headline") ?? "").trim() || (primaryName && data.get("city") ? `${primaryName} en ${data.get("city")}` : "");
-    const raw = { city: data.get("city"), headline, bio: data.get("bio"), coverage: data.getAll("coverageAreas").map(String), categories: data.getAll("categories"), primaryCategory: data.get("primaryCategory"), specialties: other, years: data.get("years"), price: data.get("price"), availability: data.get("availability"), portfolio: String(data.get("portfolio") ?? "").split(/\r?\n/).map((v) => v.trim()).filter(Boolean) };
+    const raw = { city: data.get("city"), headline, bio: data.get("bio"), coverage: data.getAll("coverageAreas").map(String), categories: data.getAll("categories"), primaryCategory: data.get("primaryCategory"), specialties: other, years: data.get("years"), availability: data.get("availability"), portfolio: String(data.get("portfolio") ?? "").split(/\r?\n/).map((v) => v.trim()).filter(Boolean) };
     const parsed = professionalDraftSchema.safeParse(raw);
     if (!parsed.success) { setFeedback({ at, text: parsed.error.issues[0]?.message ?? "Revisa los datos." }); return null; }
     return parsed.data;
@@ -170,7 +170,6 @@ export function ProfessionalApplicationForm({ application: a, categories, requir
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field htmlFor={f("years")} label="Años de experiencia declarada"><Input defaultValue={a.profile.years_of_experience} id={f("years")} inputMode="numeric" max={80} min={0} name="years" type="number" /></Field>
-            <Field htmlFor={f("price")} label="Precio referencial en CLP"><Input defaultValue={a.profile.starting_price_clp} id={f("price")} inputMode="numeric" max={10000000} min={0} name="price" type="number" /></Field>
           </div>
           <Field htmlFor={f("availability")} label="Disponibilidad"><Textarea defaultValue={a.availability} id={f("availability")} maxLength={500} name="availability" placeholder="Días y horarios habituales" /></Field>
           <Field htmlFor={f("portfolio")} label="Portafolio: un enlace HTTPS por línea"><Textarea defaultValue={a.portfolio.join("\n")} id={f("portfolio")} maxLength={5010} name="portfolio" /></Field>

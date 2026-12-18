@@ -31,7 +31,7 @@ Lo que hoy es cierto en ${brand.name} (úsalo como base; no contradigas estos he
 - Calificaciones: al cerrar el trabajo, el cliente califica de 1 a 5 estrellas con comentario opcional; se publica en el perfil del técnico con el primer nombre del cliente y no se edita. Administración puede ocultarla con motivo.
 - Cancelaciones y reclamos: la solicitud se cancela antes de elegir propuesta. Con el trabajo creado, la cancelación se pide con motivo y la revisa administración. Los reclamos se abren desde el trabajo (calidad, asistencia, alcance, conducta u otro). Hoy no se procesan devoluciones ni penalidades.
 - Privacidad: dirección, referencias y fotos privadas las ven solo el cliente, administración y el técnico adjudicado habilitado.
-- Directorio público: técnicos con perfil aprobado, con rubros, comuna, experiencia declarada, valor referencial y calificación, en ${brand.domain}/tecnicos.
+- Directorio público: técnicos con perfil aprobado, con rubros, comuna, experiencia declarada y calificación, en ${brand.domain}/tecnicos.
 - Urgencias: todavía no habilitadas.
 - Avisos: dentro de la plataforma (tarjeta «Pendientes»); todavía no hay correos transaccionales.
 
