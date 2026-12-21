@@ -50,8 +50,9 @@ jobs:
       - name: Instalar ClamAV y actualizar firmas
         if: steps.config.outputs.ready == 'true'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq clamav
+          # Un repositorio ajeno de la imagen (por ejemplo el de Microsoft) puede responder 403; no debe impedir instalar ClamAV.
+          sudo apt-get update -qq || true
+          for attempt in 1 2 3; do sudo apt-get install -y -qq clamav && break || sleep 15; done
           sudo systemctl stop clamav-freshclam || true
           sudo freshclam
           clamscan --version
