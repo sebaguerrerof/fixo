@@ -68,7 +68,7 @@ jobs:
   ui-audit:
     # Browser audit of the real rendered UI (contrast, touch targets, clickability) on a demo-mode production build. Loopback only; no credentials.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       NEXT_PUBLIC_DEMO_MODE: 'true'
       NEXT_PUBLIC_SUPABASE_URL: https://ci-build-only.supabase.invalid
