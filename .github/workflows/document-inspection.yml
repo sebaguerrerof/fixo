@@ -1,0 +1,61 @@
+name: Inspección de documentos (nube)
+
+# Corre el antivirus sobre los documentos de técnicos que están en cuarentena, sin depender de ningún equipo personal.
+# Reutiliza la cola de la base de datos y scripts/inspection-worker.mjs (--drain). Los secretos viven en GitHub y solo existen
+# en este flujo; si faltan, el flujo termina sin hacer nada.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una sola inspección a la vez; si la anterior sigue, esta espera su turno y se descarta la que sobre.
+concurrency:
+  group: document-inspection
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.repository == 'sebaguerrerof/fixo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.INSPECTION_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.INSPECTION_SERVICE_ROLE_KEY }}
+      FIXO_INSPECTION_PROJECT: ${{ secrets.INSPECTION_PROJECT_REF }}
+      FIXO_CLAMSCAN_PATH: /usr/bin/clamscan
+      FIXO_CLAMAV_DATABASE_DIR: /var/lib/clamav
+    steps:
+      - name: Comprobar configuración
+        id: config
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$FIXO_INSPECTION_PROJECT" ]; then
+            echo "::notice::Faltan los secretos INSPECTION_*; no se inspecciona nada."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: steps.config.outputs.ready == 'true'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Instalar dependencias del inspector
+        if: steps.config.outputs.ready == 'true'
+        run: npm ci --no-fund --omit=dev
+      - name: Instalar ClamAV y actualizar firmas
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          # Un repositorio ajeno de la imagen (por ejemplo el de Microsoft) puede responder 403; no debe impedir instalar ClamAV.
+          sudo apt-get update -qq || true
+          for attempt in 1 2 3; do sudo apt-get install -y -qq clamav && break || sleep 15; done
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+          clamscan --version
+      - name: Procesar la cola de inspección
+        if: steps.config.outputs.ready == 'true'
+        run: node scripts/inspection-worker.mjs --drain
