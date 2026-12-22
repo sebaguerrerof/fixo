@@ -10,6 +10,11 @@ export interface PaymentTerms {
   /** T = Q + F: total cobrado al cliente. */
   readonly customerTotalClp: number;
   readonly feeBasisPoints: number;
+  /** Base sobre la que se calculó F: Q completo (política "total") o sólo los servicios del técnico: mano de obra + visita de diagnóstico (política "services"). */
+  readonly commissionBaseClp: number;
+  /** F separada en base imponible e IVA (F ya incluye el IVA; nunca se suma otra vez). */
+  readonly commissionNetClp: number;
+  readonly commissionVatClp: number;
 }
 
 export interface PlatformMargin {
@@ -27,7 +32,35 @@ export function calculatePaymentTerms(professionalAmountClp: number, feeBasisPoi
   if (!Number.isSafeInteger(feeBasisPoints) || feeBasisPoints < 0 || feeBasisPoints > MAX_FEE_BASIS_POINTS) throw new RangeError("Porcentaje inválido");
   // Redondeo al peso más cercano, mitades hacia arriba, con aritmética entera.
   const platformFeeClp = Math.floor((professionalAmountClp * feeBasisPoints + 5_000) / 10_000);
-  return Object.freeze({ professionalAmountClp, platformFeeClp, customerTotalClp: professionalAmountClp + platformFeeClp, feeBasisPoints });
+  return Object.freeze({ professionalAmountClp, platformFeeClp, customerTotalClp: professionalAmountClp + platformFeeClp, feeBasisPoints, commissionBaseClp: professionalAmountClp, ...splitCommissionVat(platformFeeClp, DEFAULT_VAT_BASIS_POINTS) });
+}
+
+/** IVA por defecto de Chile (19 %). Es sólo el valor inicial: cada versión de política guarda el suyo y el contador puede cambiarlo. */
+export const DEFAULT_VAT_BASIS_POINTS = 1_900;
+export type CommissionBase = "total" | "services";
+
+/** F ya incluye el IVA. Neto = F / (1 + IVA), redondeo al peso más cercano (mitades hacia arriba); IVA = F - neto. Misma aritmética que la base de datos. */
+export function splitCommissionVat(platformFeeClp: number, vatBasisPoints: number): { readonly commissionNetClp: number; readonly commissionVatClp: number } {
+  if (!Number.isSafeInteger(platformFeeClp) || platformFeeClp < 0) throw new RangeError("Comisión inválida");
+  if (!Number.isSafeInteger(vatBasisPoints) || vatBasisPoints < 0 || vatBasisPoints > 5_000) throw new RangeError("IVA inválido");
+  const divisor = 10_000 + vatBasisPoints, commissionNetClp = Math.floor((platformFeeClp * 10_000 + Math.floor(divisor / 2)) / divisor);
+  return { commissionNetClp, commissionVatClp: platformFeeClp - commissionNetClp };
+}
+
+export interface QuoteComponents { readonly laborClp: number; readonly materialsClp: number; readonly diagnosticClp: number }
+
+/**
+ * Cotización V2: la comisión se calcula SÓLO sobre los servicios del técnico (mano de obra + visita de diagnóstico) cuando la política es "services"; los materiales quedan fuera.
+ * Con la política "total" conserva el comportamiento anterior. El cliente paga Q + F y el técnico recibe Q completo; la pasarela no reduce Q.
+ */
+export function calculateQuotePricing(components: QuoteComponents, rule: FeeRule, base: CommissionBase, vatBasisPoints: number = DEFAULT_VAT_BASIS_POINTS): PaymentTerms {
+  const parts = [components.laborClp, components.materialsClp, components.diagnosticClp];
+  if (!parts.every((n) => Number.isSafeInteger(n) && n >= 0)) throw new RangeError("Desglose inválido");
+  const professionalAmountClp = parts[0] + parts[1] + parts[2];
+  assertAmount(professionalAmountClp);
+  const commissionBaseClp = base === "services" ? components.laborClp + components.diagnosticClp : professionalAmountClp;
+  const platformFeeClp = commissionBaseClp === 0 ? 0 : calculateFeeWithRule(commissionBaseClp, rule);
+  return Object.freeze({ professionalAmountClp, platformFeeClp, customerTotalClp: professionalAmountClp + platformFeeClp, feeBasisPoints: rule.basisPoints, commissionBaseClp, ...splitCommissionVat(platformFeeClp, vatBasisPoints) });
 }
 
 /** G a cargo de Fixo: no reduce Q ni se suma al cliente. */
@@ -65,7 +98,7 @@ export function calculateFeeWithRule(professionalAmountClp: number, rule: FeeRul
   return Math.min(shareCap, rule.maxFeeClp ?? Number.MAX_SAFE_INTEGER, Math.max(rule.minFeeClp, discounted));
 }
 
-export function calculatePaymentTermsWithRule(professionalAmountClp: number, rule: FeeRule): PaymentTerms {
+export function calculatePaymentTermsWithRule(professionalAmountClp: number, rule: FeeRule, vatBasisPoints: number = DEFAULT_VAT_BASIS_POINTS): PaymentTerms {
   const platformFeeClp = calculateFeeWithRule(professionalAmountClp, rule);
-  return Object.freeze({ professionalAmountClp, platformFeeClp, customerTotalClp: professionalAmountClp + platformFeeClp, feeBasisPoints: rule.basisPoints });
+  return Object.freeze({ professionalAmountClp, platformFeeClp, customerTotalClp: professionalAmountClp + platformFeeClp, feeBasisPoints: rule.basisPoints, commissionBaseClp: professionalAmountClp, ...splitCommissionVat(platformFeeClp, vatBasisPoints) });
 }

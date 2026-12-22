@@ -128,16 +128,17 @@ describe("ExtraChargeResponse (customer accepts or rejects an additional charge)
 
 describe("ExtraChargeProposalForm (technician proposes an additional charge)", () => {
   const form = () => view!.container.querySelector("form")!;
-  const fill = (concept: string, amount: string) => {
+  const fill = (concept: string, amount: string, labor = "10000") => {
     setValue(field(view!.container, "Concepto") as HTMLTextAreaElement, concept);
     setValue(field(view!.container, "Importe en pesos (entero)") as HTMLInputElement, amount);
+    setValue(field(view!.container, "De ese importe, mano de obra (entero; el resto son materiales)") as HTMLInputElement, labor);
   };
 
   it("sends the concept and the amount as a NUMBER with a generated operation id", async () => {
     actions.proposeExtraCharge.mockResolvedValue({ ok: false, message: "No" });
     view = mount(<ExtraChargeProposalForm jobId="job-1" />);
     fill("Cambio de un automático", "15000"); submit(form()); await flush();
-    expect(actions.proposeExtraCharge).toHaveBeenCalledWith({ jobId: "job-1", operationId: expect.stringMatching(UUID), concept: "Cambio de un automático", amountClp: 15000 });
+    expect(actions.proposeExtraCharge).toHaveBeenCalledWith({ jobId: "job-1", operationId: expect.stringMatching(UUID), concept: "Cambio de un automático", amountClp: 15000, laborClp: 10000 });
   });
 
   it("an identical retry keeps the operation id (idempotent replay); changing the content renews it", async () => {

@@ -60,12 +60,12 @@ export async function respondExtraCharge(input: unknown): Promise<RespondExtraRe
   }
 }
 
-const proposeInput = z.object({ jobId: z.string().uuid(), operationId: z.string().uuid(), concept: z.string().trim().min(10).max(500), amountClp: z.number().int().min(1000).max(50_000_000) });
+const proposeInput = z.object({ jobId: z.string().uuid(), operationId: z.string().uuid(), concept: z.string().trim().min(10).max(500), amountClp: z.number().int().min(1000).max(50_000_000), laborClp: z.number().int().min(0).max(50_000_000) }).refine((v) => v.laborClp <= v.amountClp);
 /** Technician-only. A proposal is not a debt: it needs the customer's explicit acceptance of Q/F/T. */
 export async function proposeExtraCharge(input: unknown): Promise<RespondExtraResult> {
   const user = await getServerAuthenticatedUser(); if (!user) return { ok: false, message: "Inicia sesión antes de continuar." };
   if (user.role !== "technician") return { ok: false, message: "Sólo el profesional asignado puede proponer un adicional." };
-  const parsed = proposeInput.safeParse(input); if (!parsed.success) return { ok: false, message: "Indica un concepto de al menos 10 caracteres y un importe entero entre $1.000 y $50.000.000." };
+  const parsed = proposeInput.safeParse(input); if (!parsed.success) return { ok: false, message: "Indica un concepto de al menos 10 caracteres, un importe entero entre $1.000 y $50.000.000 y la parte de mano de obra (no puede superar el importe)." };
   try {
     await getPaymentRepository().proposeExtra(parsed.data);
     for (const root of ["/cliente/trabajos", "/tecnico/trabajos", "/admin/trabajos"]) { revalidatePath(root); revalidatePath(root + "/" + parsed.data.jobId); }

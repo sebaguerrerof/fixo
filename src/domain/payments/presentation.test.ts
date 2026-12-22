@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { describeOrder, initialOrder, jobAcceptsNewPayments, orderCanBePaid, orderForExtra, previewTerms } from "./presentation";
 import type { JobPaymentOrderView, JobPaymentsView } from "@/domain/entities/job-payment";
 
-const order = (over: Partial<JobPaymentOrderView> = {}): JobPaymentOrderView => ({ id: "o", origin: "initial", extraChargeId: null, status: "awaiting_payment", review: false, policyVersion: 1, professionalAmountClp: 100000, platformFeeClp: 5000, totalClp: 105000,
+const order = (over: Partial<JobPaymentOrderView> = {}): JobPaymentOrderView => ({ id: "o", origin: "initial", extraChargeId: null, status: "awaiting_payment", review: false, policyVersion: 1, commissionBaseClp: null, commissionNetClp: null, commissionVatClp: null, professionalAmountClp: 100000, platformFeeClp: 5000, totalClp: 105000,
   paidAt: null, createdAt: "", latestAttemptState: null, latestAttemptId: null, flowCostClp: null, reviewReason: null, marginStatus: null, platformMarginClp: null, simulatedSettlementClp: null, ...over });
 const view = (orders: JobPaymentOrderView[]): JobPaymentsView => ({ jobId: "j", paymentState: "not_enabled", environment: "sandbox", sandboxEnabled: true, policy: { version: 1, feeBasisPoints: 500 }, unpaidExtras: false, orders, extras: [] });
 

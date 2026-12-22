@@ -146,8 +146,8 @@ select is((select consent_by from private.payment_orders where job_id='95000000-
 select is((select payment_state from public.jobs where id='95000000-0000-4000-8000-000000000012'),'payment_pending','payment_state is a projection of the order (pending)');
 select throws_ok($$update public.jobs set payment_state='paid',revision=revision+1 where id='95000000-0000-4000-8000-000000000012'$$,'PT409',null,'even the owner cannot set a state that differs from the projection');
 select throws_ok($$update private.payment_orders set total_clp=1 where job_id='95000000-0000-4000-8000-000000000012'$$,'PT409',null,'order terms are immutable');
-select throws_ok($$insert into private.payment_orders(job_id,origin,customer_id,snapshot_sha256,professional_amount_clp,fee_basis_points,platform_fee_clp,total_clp,policy_version,consent_by)
- values('95000000-0000-4000-8000-000000000022','initial','95000000-0000-4000-8000-000000000001',repeat('a',64),25000,500,1250,99999,1,'95000000-0000-4000-8000-000000000001')$$,'23514',null,'T must equal Q + F');
+select throws_ok($$insert into private.payment_orders(job_id,origin,customer_id,snapshot_sha256,professional_amount_clp,fee_basis_points,platform_fee_clp,total_clp,policy_version,consent_by,fee_base_clp,fee_vat_bp,fee_net_clp,fee_vat_clp)
+ values('95000000-0000-4000-8000-000000000022','initial','95000000-0000-4000-8000-000000000001',repeat('a',64),25000,500,1250,99999,1,'95000000-0000-4000-8000-000000000001',25000,1900,1050,200)$$,'23514',null,'T must equal Q + F');
 select set_config('s05.attempt1',(select a.id::text from private.payment_attempts a join private.payment_orders o on o.id=a.order_id where o.job_id='95000000-0000-4000-8000-000000000012'),true);
 select set_config('s05.commerce1',(select commerce_order from private.payment_attempts where id=current_setting('s05.attempt1')::uuid),true);
 select ok(current_setting('s05.commerce1') ~ '^fixo-sbx-[0-9a-f]{32}$' and length(current_setting('s05.commerce1'))<=45,'each attempt has its own commerce reference (<= 45 characters, the Flow limit), distinct from the order id');
