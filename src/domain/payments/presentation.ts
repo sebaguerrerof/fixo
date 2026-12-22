@@ -1,5 +1,5 @@
 import type { JobPaymentOrderView, JobPaymentState, JobPaymentsView } from "@/domain/entities/job-payment";
-import { calculatePaymentTerms, calculatePaymentTermsWithRule, type PaymentTerms } from "./pricing";
+import { calculatePaymentTerms, calculatePaymentTermsWithRule, calculateQuotePricing, type PaymentTerms } from "./pricing";
 import { brand } from "@/design-system/brand";
 
 export type PaymentTone = "ok" | "pending" | "warn";
@@ -31,9 +31,14 @@ export function orderCanBePaid(order: Pick<JobPaymentOrderView, "status" | "revi
 }
 
 /** Informational Q/F/T for an obligation that has no order yet. Returns null when the amount/policy cannot be shown. */
-export function previewTerms(amountClp: number | null | undefined, policy: JobPaymentsView["policy"]): PaymentTerms | null {
+export function previewTerms(amountClp: number | null | undefined, policy: JobPaymentsView["policy"], laborClp?: number | null): PaymentTerms | null {
   if (!policy || typeof amountClp !== "number") return null;
   try {
+    // Base "services": la comisión se calcula sobre mano de obra + visita de diagnóstico (servicios del técnico), nunca sobre materiales. Sin desglose no se muestra un total que la base de datos rechazaría.
+    if (policy.commissionBase === "services") {
+      if (!policy.feeRule || typeof laborClp !== "number" || laborClp > amountClp) return null;
+      return calculateQuotePricing({ laborClp, materialsClp: amountClp - laborClp, diagnosticClp: 0 }, policy.feeRule, "services", policy.vatBasisPoints ?? undefined);
+    }
     if (policy.feeRule) return calculatePaymentTermsWithRule(amountClp, policy.feeRule);
     return policy.feeBasisPoints === null ? null : calculatePaymentTerms(amountClp, policy.feeBasisPoints);
   } catch { return null; }

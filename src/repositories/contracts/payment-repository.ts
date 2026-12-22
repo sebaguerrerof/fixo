@@ -34,7 +34,7 @@ export interface PaymentRepository {
   publishFeePolicy(input: PublishFeePolicyInput): Promise<number>;
 }
 export interface SetPolicyInput { readonly expectedVersion: number; readonly basisPoints: number; readonly reason: string }
-export interface ProposeExtraInput { readonly jobId: string; readonly operationId: string; readonly concept: string; readonly amountClp: number }
+export interface ProposeExtraInput { readonly jobId: string; readonly operationId: string; readonly concept: string; readonly amountClp: number; /** Parte del importe que es mano de obra; el resto son materiales. La comisión sólo aplica sobre la mano de obra. */ readonly laborClp: number }
 export interface RespondExtraInput { readonly extraChargeId: string; readonly decision: "accepted" | "rejected"; readonly expectedPolicyVersion: number | null; readonly expectedFeeClp?: number | null; readonly reason: string | null }
 
 /** Privileged server-only repository (service role). Used by payment creation and, later, the worker and callbacks. */

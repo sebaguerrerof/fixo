@@ -16,6 +16,8 @@ export interface JobPaymentOrderView {
   /** Policy version frozen into this order; consent must be given against exactly this breakdown. */
   readonly policyVersion: number;
   readonly professionalAmountClp: number; readonly platformFeeClp: number | null; readonly totalClp: number | null;
+  /** Base de la comisión y su separación en base imponible e IVA (F ya incluye el IVA). Sólo cliente y administración. */
+  readonly commissionBaseClp: number | null; readonly commissionNetClp: number | null; readonly commissionVatClp: number | null;
   readonly paidAt: string | null; readonly createdAt: string; readonly latestAttemptState: string | null;
   /** Sólo cliente y administración. */
   readonly latestAttemptId: string | null;
@@ -24,12 +26,12 @@ export interface JobPaymentOrderView {
   /** Cálculo de prueba; no es una transferencia ni un saldo retirable. */
   readonly simulatedSettlementClp: number | null;
 }
-export interface JobExtraChargeView { readonly id: string; readonly concept: string; readonly amountClp: number; readonly state: ExtraChargeState; readonly createdAt: string }
+export interface JobExtraChargeView { readonly id: string; readonly concept: string; readonly amountClp: number; readonly laborClp: number | null; readonly materialsClp: number | null; readonly state: ExtraChargeState; readonly createdAt: string }
 export interface JobPaymentsView {
   readonly jobId: string; readonly paymentState: JobPaymentState; readonly environment: "sandbox";
   /** Mirror of the database allowlist: only authorized synthetic accounts may use Sandbox payments. Fails closed; the database decides. */
   readonly sandboxEnabled: boolean;
   /** El técnico recibe `feeBasisPoints` y `feeRule` nulos: nunca ve porcentajes ni el total del cliente. */
-  readonly policy: { readonly version: number; readonly feeBasisPoints: number | null; readonly feeRule?: FeeRule | null } | null;
+  readonly policy: { readonly version: number; readonly feeBasisPoints: number | null; readonly feeRule?: FeeRule | null; /** 'services': la comisión se calcula sobre mano de obra + visita de diagnóstico (sin materiales). */ readonly commissionBase?: "total" | "services" | null; readonly vatBasisPoints?: number | null } | null;
   readonly unpaidExtras: boolean; readonly orders: readonly JobPaymentOrderView[]; readonly extras: readonly JobExtraChargeView[];
 }

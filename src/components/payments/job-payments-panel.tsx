@@ -12,7 +12,7 @@ import { brand } from "@/design-system/brand";
 import { SandboxNotice } from "./sandbox-notice";
 
 type Role = "customer" | "technician" | "admin";
-interface Props { readonly jobId: string; readonly jobStatus: string; readonly role: Role; readonly snapshotPriceClp: number | null }
+interface Props { readonly jobId: string; readonly jobStatus: string; readonly role: Role; readonly snapshotPriceClp: number | null; /** Mano de obra de la cotización aceptada (desglose del contrato); null en contratos antiguos. */ readonly snapshotServicesClp?: number | null }
 
 const toneClass = { ok: "text-success ", pending: "text-warning-soft-foreground ", warn: "text-destructive " } as const;
 
@@ -48,12 +48,12 @@ function Order({ order, label, role, jobId, canPay }: { readonly order: JobPayme
   </section>;
 }
 
-export async function JobPaymentsPanel({ jobId, jobStatus, role, snapshotPriceClp }: Props) {
+export async function JobPaymentsPanel({ jobId, jobStatus, role, snapshotPriceClp, snapshotServicesClp = null }: Props) {
   const loaded = await loadJobPayments(jobId);
   if (loaded.status === "unavailable") return <Card><CardHeader><CardTitle>Pagos</CardTitle></CardHeader><CardContent className="space-y-2"><p className="font-semibold">Pagos no disponibles</p><p className="text-sm text-muted-foreground">No pudimos cargar el estado de los pagos. No se asume que haya o no deudas. La adjudicación y el cierre operacional no acreditan un cobro.</p></CardContent></Card>;
   // Sandbox payments exist only for authorized synthetic accounts: everyone else sees nothing (no breakdown, no button) unless an order already exists (history).
   if (!loaded.view.sandboxEnabled && loaded.view.orders.length === 0 && loaded.view.extras.length === 0) return null;
-  const view: JobPaymentsView = loaded.view, initial = initialOrder(view), acceptsPayments = jobAcceptsNewPayments(jobStatus), canPay = view.sandboxEnabled && acceptsPayments, preview = previewTerms(snapshotPriceClp, view.policy);
+  const view: JobPaymentsView = loaded.view, initial = initialOrder(view), acceptsPayments = jobAcceptsNewPayments(jobStatus), canPay = view.sandboxEnabled && acceptsPayments, preview = previewTerms(snapshotPriceClp, view.policy, snapshotServicesClp);
   // UI hint only: the DB requires the assigned enabled professional, paid initial payment, a live job and fewer than 3 pending proposals.
   const canPropose = acceptsPayments && view.paymentState === "paid" && ["scheduled", "ready", "in_progress", "completion_reported"].includes(jobStatus) && view.extras.filter((x) => x.state === "proposed").length < 3;
   // When the customer can pay, the checkout button carries the breakdown; showing it twice confused the test run.
@@ -64,11 +64,11 @@ export async function JobPaymentsPanel({ jobId, jobStatus, role, snapshotPriceCl
     <p className="text-sm text-muted-foreground">Sólo una verificación autenticada con el proveedor acredita un pago; volver desde el checkout no lo confirma.</p>
     {initial ? <Order order={initial} label="Pago inicial" role={role} jobId={jobId} canPay={canPay} />
       : <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold">Pago inicial</h3><p className="font-semibold text-warning-soft-foreground ">Pendiente de pago</p>
-        {snapshotPriceClp !== null && !initialCheckout ? <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"><dt>{role === "technician" ? "Importe asignado al profesional (Q)" : "Importe del profesional (Q)"}</dt><dd className="text-right">{formatClp(snapshotPriceClp)}</dd>{preview && role !== "technician" ? <><dt>Comisión {brand.name} (F)</dt><dd className="text-right">{formatClp(preview.platformFeeClp)}</dd><dt className="font-semibold">Total cliente (T)</dt><dd className="text-right font-semibold">{formatClp(preview.customerTotalClp)}</dd></> : null}</dl> : null}
+        {snapshotPriceClp !== null && !initialCheckout ? <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"><dt>{role === "technician" ? "Importe asignado al profesional (Q)" : "Importe del profesional (Q)"}</dt><dd className="text-right">{formatClp(snapshotPriceClp)}</dd>{preview && role !== "technician" ? <><dt>Comisión {brand.name} (F){view.policy?.commissionBase === "services" ? " · sólo sobre servicios (sin materiales)" : ""}</dt><dd className="text-right">{formatClp(preview.platformFeeClp)}</dd><dt className="font-semibold">Total cliente (T)</dt><dd className="text-right font-semibold">{formatClp(preview.customerTotalClp)}</dd></> : null}</dl> : null}
         {role === "customer" && canPay && preview && view.policy ? <PaymentCheckoutButton jobId={jobId} extraChargeId={null} policyVersion={view.policy.version} professionalAmountClp={preview.professionalAmountClp} platformFeeClp={preview.platformFeeClp} totalClp={preview.customerTotalClp} /> : null}
         {role === "customer" && !preview ? <p className="text-sm text-muted-foreground">No pudimos calcular el desglose. Actualiza la página.</p> : null}</section>}
     {view.extras.length ? <div className="space-y-3"><h3 className="font-semibold">Adicionales</h3>{view.extras.map((x) => {
-      const order = orderForExtra(view, x.id), terms = previewTerms(x.amountClp, view.policy);
+      const order = orderForExtra(view, x.id), terms = previewTerms(x.amountClp, view.policy, x.laborClp);
       return <section key={x.id} className="space-y-3 rounded-lg border p-3"><p className="break-words font-semibold">{x.concept}</p><p className="text-sm">{jobLabels[x.state] ?? x.state} · {formatClp(x.amountClp)} (Q)</p>
         {x.state === "proposed" ? (role === "customer" && canPay && terms && view.policy
           ? <ExtraChargeResponse jobId={jobId} extraChargeId={x.id} policyVersion={view.policy.version} professionalAmountClp={terms.professionalAmountClp} platformFeeClp={terms.platformFeeClp} totalClp={terms.customerTotalClp} />

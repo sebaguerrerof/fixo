@@ -33,6 +33,10 @@ export interface AcceptedQuoteSnapshot {
   readonly serviceRequestId: string;
   readonly technicianId: string;
   readonly priceClp: number;
+  /** Desglose congelado al aceptar (contratos antiguos pueden no tenerlo). La comisión sólo se calcula sobre la mano de obra. */
+  readonly laborClp?: number;
+  readonly materialsClp?: number;
+  readonly diagnosticClp?: number;
   readonly currency: "CLP";
   readonly description: string;
   readonly materialsIncluded: string;

@@ -40,7 +40,7 @@ export class SupabasePaymentRepository implements PaymentRepository {
   }
   async proposeExtra(input: ProposeExtraInput): Promise<string> {
     const client = await getSupabaseServerClient();
-    const { data, error } = await client.rpc("job_extra_propose", { target_job: input.jobId, operation_id: input.operationId, concept_text: input.concept, amount: input.amountClp });
+    const { data, error } = await client.rpc("job_extra_propose_split", { target_job: input.jobId, operation_id: input.operationId, concept_text: input.concept, amount: input.amountClp, labor_amount: input.laborClp });
     if (error) fail(error, "No pudimos registrar el adicional"); return asString(asRecord(data).id);
   }
   async getAdminOverview(): Promise<PaymentAdminOverview> {
@@ -113,17 +113,18 @@ export function mapJobPayments(value: unknown): JobPaymentsView {
   const r = asRecord(value), policy = asRecord(r.policy);
   return {
     jobId: asString(r.job_id), paymentState: parseJobPaymentState(r.payment_state), environment: "sandbox", sandboxEnabled: r.sandbox_enabled === true,
-    policy: typeof policy.version === "number" ? { version: policy.version, feeBasisPoints: nullableNumber(policy.fee_basis_points), feeRule: mapFeeRule(policy.fee_terms) } : null,
+    policy: typeof policy.version === "number" ? { version: policy.version, feeBasisPoints: nullableNumber(policy.fee_basis_points), feeRule: mapFeeRule(policy.fee_terms), commissionBase: policy.commission_base === "services" ? "services" : policy.commission_base === "total" ? "total" : null, vatBasisPoints: nullableNumber(policy.vat_basis_points) } : null,
     unpaidExtras: r.unpaid_extras === true,
     orders: asRecords(r.orders).map((o) => ({
       id: asString(o.id), origin: o.origin === "extra" ? "extra" : "initial", extraChargeId: nullableString(o.extra_charge_id), status: asString(o.status), review: o.review === true,
       policyVersion: asNumber(o.policy_version), professionalAmountClp: asNumber(o.professional_amount_clp), platformFeeClp: nullableNumber(o.platform_fee_clp), totalClp: nullableNumber(o.total_clp),
+      commissionBaseClp: nullableNumber(o.commission_base_clp), commissionNetClp: nullableNumber(o.commission_net_clp), commissionVatClp: nullableNumber(o.commission_vat_clp),
       paidAt: nullableString(o.paid_at), createdAt: asString(o.created_at), latestAttemptState: nullableString(o.latest_attempt_state), latestAttemptId: nullableString(o.latest_attempt_id),
       flowCostClp: nullableNumber(o.flow_cost_clp), reviewReason: nullableString(o.review_reason),
       marginStatus: o.margin_status === "confirmed" || o.margin_status === "pending_reconciliation" ? o.margin_status : null,
       platformMarginClp: nullableNumber(o.platform_margin_clp), simulatedSettlementClp: nullableNumber(o.simulated_settlement_clp),
     })),
-    extras: asRecords(r.extras).map((x) => ({ id: asString(x.id), concept: asString(x.concept), amountClp: asNumber(x.amount_clp), state: asString(x.state), createdAt: asString(x.created_at) })),
+    extras: asRecords(r.extras).map((x) => ({ id: asString(x.id), concept: asString(x.concept), amountClp: asNumber(x.amount_clp), laborClp: nullableNumber(x.labor_clp), materialsClp: nullableNumber(x.materials_clp), state: asString(x.state), createdAt: asString(x.created_at) })),
   };
 }
 

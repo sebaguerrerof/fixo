@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { calculatePaymentTerms, calculatePlatformMargin } from "./pricing";
+import { calculatePaymentTerms, calculatePlatformMargin, calculateQuotePricing, splitCommissionVat } from "./pricing";
 
 describe("calculatePaymentTerms", () => {
   it("ejemplo aprobado: Q=100.000, 5% => F=5.000, T=105.000", () => {
-    expect(calculatePaymentTerms(100_000, 500)).toEqual({ professionalAmountClp: 100_000, platformFeeClp: 5_000, customerTotalClp: 105_000, feeBasisPoints: 500 });
+    expect(calculatePaymentTerms(100_000, 500)).toMatchObject({ professionalAmountClp: 100_000, platformFeeClp: 5_000, customerTotalClp: 105_000, feeBasisPoints: 500 });
   });
   it("redondea mitades hacia arriba", () => {
     expect(calculatePaymentTerms(10, 500).platformFeeClp).toBe(1); // 0,5
@@ -57,4 +57,40 @@ describe("calculateFeeWithRule (same cases as supabase/tests/17_category_fee_rul
     expect(calculatePaymentTermsWithRule(28000, rule({ discountBp: 5000 }))).toMatchObject({ professionalAmountClp: 28000, platformFeeClp: 2990, customerTotalClp: 30990 });
   });
   it("rejects an invalid rule", () => { expect(() => calculateFeeWithRule(28000, rule({ shareCapBp: 0 }))).toThrow(RangeError); });
+});
+
+describe("cotización V2: comisión sobre servicios (mano de obra + diagnóstico)", () => {
+  const rule = { basisPoints: 1000, minFeeClp: 0, maxFeeClp: null, shareCapBp: 10_000, discountBp: 0 } as const;
+  it("no cobra comisión sobre materiales ni diagnóstico (ejemplo del plan: 40.000 + 60.000, 10 % → 6.000)", () => {
+    const t = calculateQuotePricing({ laborClp: 60_000, materialsClp: 40_000, diagnosticClp: 0 }, rule, "services");
+    expect(t).toMatchObject({ professionalAmountClp: 100_000, commissionBaseClp: 60_000, platformFeeClp: 6_000, customerTotalClp: 106_000 });
+  });
+  it("el técnico siempre recibe Q completo: la comisión nunca se descuenta de Q", () => {
+    const t = calculateQuotePricing({ laborClp: 60_000, materialsClp: 40_000, diagnosticClp: 0 }, rule, "services");
+    expect(t.customerTotalClp - t.platformFeeClp).toBe(t.professionalAmountClp);
+  });
+  it("con la política anterior ('total') se mantiene la base completa", () => {
+    expect(calculateQuotePricing({ laborClp: 60_000, materialsClp: 40_000, diagnosticClp: 0 }, rule, "total").platformFeeClp).toBe(10_000);
+  });
+  it("la visita de diagnóstico SÍ entra a la base; los materiales no (50.000 + 10.000 de diagnóstico, 40.000 de materiales)", () => {
+    const t = calculateQuotePricing({ laborClp: 50_000, materialsClp: 40_000, diagnosticClp: 10_000 }, rule, "services");
+    expect(t).toMatchObject({ professionalAmountClp: 100_000, commissionBaseClp: 60_000, platformFeeClp: 6_000, customerTotalClp: 106_000 });
+  });
+  it("sin servicios del técnico (sólo materiales) no hay comisión aunque exista una tarifa mínima", () => {
+    const t = calculateQuotePricing({ laborClp: 0, materialsClp: 40_000, diagnosticClp: 0 }, { ...rule, minFeeClp: 2_000 }, "services");
+    expect(t.platformFeeClp).toBe(0);
+  });
+  it("separa base imponible e IVA sin duplicarlo: neto + IVA = comisión final", () => {
+    const t = calculateQuotePricing({ laborClp: 60_000, materialsClp: 40_000, diagnosticClp: 0 }, rule, "services");
+    expect(t.commissionNetClp).toBe(5_042);
+    expect(t.commissionVatClp).toBe(958);
+    expect(t.commissionNetClp + t.commissionVatClp).toBe(t.platformFeeClp);
+  });
+  it("el IVA es configurable (0 % deja todo como base imponible)", () => {
+    expect(splitCommissionVat(6_000, 0)).toEqual({ commissionNetClp: 6_000, commissionVatClp: 0 });
+  });
+  it("rechaza desgloses o IVA inválidos", () => {
+    expect(() => calculateQuotePricing({ laborClp: -1, materialsClp: 10_000, diagnosticClp: 0 }, rule, "services")).toThrow(RangeError);
+    expect(() => splitCommissionVat(1_000, 9_999)).toThrow(RangeError);
+  });
 });

@@ -13,9 +13,9 @@ import { PaymentConflictError, PaymentForbiddenError } from "@/repositories/cont
 
 /** Contract check against the migration: parameter names of every RPC the repository calls. */
 // The newest migration comes first: it redefines payment_prepare / job_extra_respond with the confirmation parameters.
-const sql = ["20261214090000_category_fee_rules.sql", "20261110140000_flow_sandbox_payments.sql"].map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8")).join("\n");
+const sql = ["20261222090000_quote_pricing_v2.sql", "20261214090000_category_fee_rules.sql", "20261110140000_flow_sandbox_payments.sql"].map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8")).join("\n");
 function signature(name: string): { all: string[]; required: string[] } {
-  const m = new RegExp(`create function public\\.${name}\\(([\\s\\S]*?)\\)\\s*returns`, "i").exec(sql);
+  const m = new RegExp(`create (?:or replace )?function public\\.${name}\\(([\\s\\S]*?)\\)\\s*returns`, "i").exec(sql);
   if (!m) throw new Error(`RPC ${name} no existe en la migración`);
   const args = m[1].split(",").map((a) => a.trim()).filter(Boolean);
   return { all: args.map((a) => a.split(/\s+/)[0]), required: args.filter((a) => !/\bdefault\b/i.test(a)).map((a) => a.split(/\s+/)[0]) };
@@ -72,12 +72,12 @@ describe("job payments read model and extra response (Sprint 05 stage 5)", () =>
     calls.forEach(expectMatchesMigration);
     expect(calls[2].params).toMatchObject({ decision: "rejected", expected_policy_version: null });
   });
-  it("proposeExtra matches job_extra_propose and returns the id", async () => {
+  it("proposeExtra matches job_extra_propose_split and returns the id", async () => {
     reply = { data: { id: "e1", state: "proposed" }, error: null };
-    expect(await new SupabasePaymentRepository().proposeExtra({ jobId: id, operationId: id, concept: "Repuesto adicional", amountClp: 20000 })).toBe("e1");
-    expectMatchesMigration(calls[0]); expect(calls[0]).toMatchObject({ name: "job_extra_propose", params: { concept_text: "Repuesto adicional", amount: 20000 } });
+    expect(await new SupabasePaymentRepository().proposeExtra({ jobId: id, operationId: id, concept: "Repuesto adicional", amountClp: 20000, laborClp: 12000 })).toBe("e1");
+    expectMatchesMigration(calls[0]); expect(calls[0]).toMatchObject({ name: "job_extra_propose_split", params: { concept_text: "Repuesto adicional", amount: 20000, labor_amount: 12000 } });
     reply = { data: null, error: { code: "PT409", message: "El trabajo no admite adicionales ahora" } };
-    await expect(new SupabasePaymentRepository().proposeExtra({ jobId: id, operationId: id, concept: "Repuesto adicional", amountClp: 20000 })).rejects.toBeInstanceOf(PaymentConflictError);
+    await expect(new SupabasePaymentRepository().proposeExtra({ jobId: id, operationId: id, concept: "Repuesto adicional", amountClp: 20000, laborClp: 12000 })).rejects.toBeInstanceOf(PaymentConflictError);
   });
   it("maps errors to sanitized types", async () => {
     reply = { data: null, error: { code: "42501", message: "interno" } };
@@ -133,11 +133,11 @@ describe("fee rules in the read models", () => {
   const base = { job_id: "j", payment_state: "not_enabled", sandbox_enabled: true, unpaid_extras: false, orders: [], extras: [] };
   it("the customer receives the rule of the job's rubro", () => {
     const v = mapJobPayments({ ...base, policy: { version: 2, fee_basis_points: 1000, fee_terms: { basis_points: 1200, min_fee_clp: 2990, max_fee_clp: 25000, share_cap_bp: 2500, discount_bp: 5000 } } });
-    expect(v.policy).toEqual({ version: 2, feeBasisPoints: 1000, feeRule: { basisPoints: 1200, minFeeClp: 2990, maxFeeClp: 25000, shareCapBp: 2500, discountBp: 5000 } });
+    expect(v.policy).toMatchObject({ version: 2, feeBasisPoints: 1000, feeRule: { basisPoints: 1200, minFeeClp: 2990, maxFeeClp: 25000, shareCapBp: 2500, discountBp: 5000 } });
   });
   it("the technician receives no percentage and no rule", () => {
     const v = mapJobPayments({ ...base, policy: { version: 2, fee_basis_points: null, fee_terms: null } });
-    expect(v.policy).toEqual({ version: 2, feeBasisPoints: null, feeRule: null });
+    expect(v.policy).toMatchObject({ version: 2, feeBasisPoints: null, feeRule: null });
   });
   it("an incomplete rule is ignored instead of guessed", () => {
     expect(mapJobPayments({ ...base, policy: { version: 2, fee_basis_points: 1000, fee_terms: { basis_points: 1200 } } }).policy?.feeRule).toBeNull();
