@@ -25,6 +25,8 @@ export class SupabasePaymentRepository implements PaymentRepository {
     const client = await getSupabaseServerClient();
     const { data, error } = await client.rpc("payment_prepare", { target_job: input.jobId, target_extra: input.extraChargeId, expected_policy_version: input.expectedPolicyVersion, expected_total_clp: input.expectedTotalClp ?? null, consent: input.consent, idempotency_key: input.idempotencyKey });
     if (error) fail(error, "No pudimos preparar el pago"); const r = asRecord(data);
+    // Operación bajo el margen mínimo: no se genera el cobro (el administrador ya fue informado) y el precio aceptado no cambia.
+    if (r.blocked === true) throw new PaymentConflictError("Esta operación requiere una revisión comercial antes de cobrar. Ya informamos al administrador; no se realizó ningún cobro.");
     return { orderId: asString(r.order_id), attemptId: asString(r.attempt_id), commerceOrder: asString(r.commerce_order), attemptState: asString(r.attempt_state),
       professionalAmountClp: asNumber(r.professional_amount_clp), platformFeeClp: asNumber(r.platform_fee_clp), totalClp: asNumber(r.total_clp), policyVersion: asNumber(r.policy_version) };
   }
