@@ -1,0 +1,67 @@
+# Rutas que NO viajan al repositorio del desarrollador (copia sin historial).
+# Una ruta por línea, relativa a la raíz. Un directorio termina en "/". Líneas con # se ignoran.
+# Criterio: material comercial, legal, de operación de producción o de coordinación interna del propietario.
+
+# Coordinación interna con agentes de IA y herramientas locales
+.claude/
+.impeccable/
+.audit-backups/
+AGENTS.md
+CLAUDE.md
+docs/ai/
+
+# Estrategia comercial, legal y de lanzamiento (sólo propietario)
+docs/owner/
+docs/product/PAQUETE_PARA_ABOGADO.md
+docs/product/LANZAMIENTO_LEGAL_PREVIO.md
+docs/product/BORRADOR_AUTORIZACION_FOTO_PERFIL.md
+docs/product/PLAN_PAGOS_PRODUCCION.md
+docs/product/PAGOS_V2_2_SPRINT_0_AUDITORIA.md
+docs/product/PAGOS_V3_1_COMISION_TOTAL_Y_BORRADORES_LEGALES.md
+docs/RESUMEN_DEL_DESARROLLO.md
+docs/FIXO_P0_GAP_ANALYSIS.md
+marketplace_tecnicos_master.md
+SoyFixo_Ficha_Comercial_Tecnicos.md
+SoyFixo_Ficha_Comercial_Tecnicos.pdf
+legales/
+
+# Operación de producción: runbooks, evidencias, respaldos, trabajadores programados en el equipo del propietario
+docs/production/
+scripts/ops/
+scripts/backup/
+ops/
+supabase/ops/
+.github/workflows/document-inspection.yml
+
+
+# Scripts que apuntan al proyecto Supabase de producción (con guardas por variable de entorno): el desarrollador no debe tenerlos
+scripts/cleanup-existing-supabase-tests.mjs
+scripts/cleanup-marketplace-tests.mjs
+scripts/flow-sandbox/lib.mjs
+scripts/flow-sandbox/run.mjs
+scripts/ops/export-dev-snapshot.ps1
+scripts/test-auth-captured-links-browser.mjs
+scripts/test-auth-email-capture.mjs
+scripts/test-existing-supabase.mjs
+scripts/test-job-notification-worker.mjs
+scripts/test-job-operations-browser.mjs
+scripts/test-job-operations-integration.mjs
+scripts/test-marketplace-browser.mjs
+scripts/test-marketplace-category-approval.mjs
+scripts/test-marketplace-integration.mjs
+scripts/test-marketplace-rendering.mjs
+scripts/test-professional-browser.mjs
+scripts/test-professional-integration.mjs
+
+scripts/flow-sandbox/
+src/integrations/payments/flow-sandbox-tools.test.ts
+src/integrations/backup/
+
+# Archivos sueltos / generados
+01-job-before-pay.png
+tsconfig.tsbuildinfo
+.execution-*.log
+
+# El propio mecanismo de exportación
+ops/dev-export.exclude
+scripts/ops/export-dev-snapshot.ps1
