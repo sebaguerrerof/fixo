@@ -13,7 +13,7 @@ import { PaymentConflictError, PaymentForbiddenError } from "@/repositories/cont
 
 /** Contract check against the migration: parameter names of every RPC the repository calls. */
 // The newest migration comes first: it redefines payment_prepare / job_extra_respond with the confirmation parameters.
-const sql = ["20261222090000_quote_pricing_v2.sql", "20261214090000_category_fee_rules.sql", "20261110140000_flow_sandbox_payments.sql"].map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8")).join("\n");
+const sql = ["20261222150000_profitability_guard.sql", "20261222090000_quote_pricing_v2.sql", "20261214090000_category_fee_rules.sql", "20261110140000_flow_sandbox_payments.sql"].map((f) => readFileSync(join(process.cwd(), "supabase/migrations", f), "utf8")).join("\n");
 function signature(name: string): { all: string[]; required: string[] } {
   const m = new RegExp(`create (?:or replace )?function public\\.${name}\\(([\\s\\S]*?)\\)\\s*returns`, "i").exec(sql);
   if (!m) throw new Error(`RPC ${name} no existe en la migración`);
@@ -36,6 +36,11 @@ describe("payment repositories vs the migration contract", () => {
     reply = { data: { order_id: "o", attempt_id: "a", commerce_order: "c", attempt_state: "prepared", professional_amount_clp: 100000, platform_fee_clp: 5000, total_clp: 105000, policy_version: 3 }, error: null };
     expect(await new SupabasePaymentRepository().prepare({ jobId: id, extraChargeId: null, expectedPolicyVersion: 3, consent: true, idempotencyKey: id })).toMatchObject({ attemptId: "a", totalClp: 105000, attemptState: "prepared" });
     calls.forEach(expectMatchesMigration); expect(calls.map((c) => c.name)).toEqual(["payment_policy_current", "payment_prepare"]);
+  });
+
+  it("a profitability block is surfaced as a conflict and never creates a charge", async () => {
+    reply = { data: { blocked: true, reason: "margin_below_minimum", order_id: "o" }, error: null };
+    await expect(new SupabasePaymentRepository().prepare({ jobId: id, extraChargeId: null, expectedPolicyVersion: 3, consent: true, idempotencyKey: id })).rejects.toBeInstanceOf(PaymentConflictError);
   });
 
   it("processing repository calls match the RPC signatures; bytea goes out as a backslash-x hex string", async () => {
