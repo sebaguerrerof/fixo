@@ -3,7 +3,7 @@
 Reglas para quien desarrolla en el proyecto. Léelas completas antes de tu primer PR.
 
 ## Flujo de trabajo
-1. Toma una tarea de `docs/dev/BACKLOG.md` (una a la vez, la que esté marcada "Lista").
+1. Toma la tarea que te asigne el propietario (una a la vez).
 2. Crea una rama desde `main`: `feat/<tema>`, `fix/<tema>` o `docs/<tema>`.
 3. Cambios pequeños y enfocados: un PR = una tarea. Commits claros (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 4. Abre un PR hacia `main` con la plantilla. La CI debe quedar en verde (`application`, `database`, `ui-audit`).

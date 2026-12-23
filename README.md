@@ -11,17 +11,10 @@ npm ci
 Copy-Item .env.example .env.local   # sólo valores de desarrollo
 npm run dev
 ```
-Sin configuración válida la app falla cerrada. Guía completa: [docs/dev/ONBOARDING.md](docs/dev/ONBOARDING.md).
+Sin configuración válida la app falla cerrada. Reglas de trabajo: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Comandos
 `npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run db:test` (pruebas SQL, requiere Docker).
-
-## Documentación
-- [CONTRIBUTING.md](CONTRIBUTING.md): flujo de trabajo y reglas.
-- [docs/dev/ONBOARDING.md](docs/dev/ONBOARDING.md): arquitectura y puesta en marcha.
-- [docs/dev/BACKLOG.md](docs/dev/BACKLOG.md): metas y tareas.
-- [docs/product/FLUJO_CLIENTE.md](docs/product/FLUJO_CLIENTE.md): flujo del cliente.
-- Pagos: [motor financiero](docs/product/PAGOS_V2_2_SPRINT_2_MOTOR_FINANCIERO.md) y [proveedores](docs/product/PAGOS_V2_2_SPRINT_3_PROVEEDORES.md).
 
 ## Arquitectura
 

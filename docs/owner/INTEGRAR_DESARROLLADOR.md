@@ -11,7 +11,7 @@ Sólo para ti (no viaja a la copia del desarrollador). Orden recomendado; marca 
 - [ ] Define con un abogado el contrato: **confidencialidad (NDA)** y **cesión de propiedad intelectual a Lunex SpA** (código, diseños, documentos). Sin esto no le des acceso.
 - [ ] Decide su rol: ¿contratista, freelance o socio? Define qué puede y no puede hacer (ver "Reglas" en `CONTRIBUTING.md`).
 - [ ] Confirma el backlog inicial en `docs/dev/BACKLOG.md` (metas y tareas); ajústalo antes de la reunión de arranque.
-- [ ] Revisa `ops/dev-export.exclude`: es la lista de lo que NO viaja (estrategia comercial/legal, runbooks de producción, scripts de tu equipo, agentes de IA). Si quieres compartir algo más o menos, edita esa lista.
+- [ ] Revisa `ops/dev-export.exclude`: es la lista de lo que NO viaja (estrategia comercial/legal, runbooks de producción, scripts de tu equipo, agentes de IA). Si quieres compartir algo más o menos, edita esa lista. La copia queda como SÓLO CÓDIGO: toda la carpeta `docs/` queda fuera.
 
 ## 2. Hacer privado el repositorio actual (recomendado, 1 minuto)
 GitHub → `sebaguerrerof/fixo` → Settings → General → Danger Zone → "Change repository visibility" → Private. Verifica después que Vercel y GitHub Actions siguen funcionando (usan tu cuenta; no deberían afectarse).
@@ -44,7 +44,7 @@ Usa un gestor de contraseñas (Bitwarden/1Password) con una bóveda compartida s
 3. **Variables de entorno**: entrégale un `.env.local` **de desarrollo** por la bóveda. Contiene sólo valores de prueba. **Jamás** compartas: `SUPABASE_SERVICE_ROLE_KEY` de producción, claves de Resend, `FLOW_*` reales, credenciales de Vercel, del dominio o del correo.
 4. **Flow Sandbox / Mercado Pago pruebas**: sólo credenciales de **pruebas**. Créalas tú en cada plataforma y pásalas por la bóveda cuando la tarea las requiera (T10 del backlog).
 5. **Vercel**: no lo agregues al equipo de producción. Los previews salen de los PR; si necesita ver uno, compártele el enlace. Si hiciera falta acceso, rol de solo lectura y sin variables de producción.
-6. **Documentación**: ya viaja `docs/dev/ONBOARDING.md`, `CONTRIBUTING.md`, `docs/dev/BACKLOG.md` y `docs/product/FLUJO_CLIENTE.md`. Lo legal/comercial se comparte sólo en reuniones y sólo lo necesario.
+6. **Documentación**: la copia del desarrollador es SÓLO CÓDIGO (sin carpeta `docs/`, sin documentos legales ni comerciales, sin `.md` de agentes). Incluye `README.md` y `CONTRIBUTING.md`. Las guías `docs/dev/ONBOARDING.md` y `docs/dev/BACKLOG.md` las compartes tú por la bóveda o en la reunión de arranque. Lo legal/comercial se comenta sólo de palabra y sólo lo necesario.
 7. **Reunión de arranque** (60–90 min): producto y usuarios, flujo cliente/técnico/admin, reglas de `CONTRIBUTING.md`, backlog y primer entregable.
 
 ## 6. Cómo recibir su trabajo en tu repositorio original

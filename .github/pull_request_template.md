@@ -1,5 +1,5 @@
 ## Qué cambia y por qué
-<!-- 2–4 líneas. Enlaza la tarea del backlog (docs/dev/BACKLOG.md). -->
+<!-- 2–4 líneas. Indica la tarea asignada. -->
 
 ## Cómo se probó
 - [ ] `npm run typecheck`, `npm run lint` y `npm test` pasan en local
